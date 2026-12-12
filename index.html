@@ -15105,7 +15105,13 @@ function sponsorDetailHTML(s) {
           </div>
           <div class="sp-field" style="grid-column:1/-1;">
             <label>Logo</label>
-            ${(s.data.materials || {}).logoFile ? `<div class="sk-file-row"><a href="${escapeHtml(s.data.materials.logoFile.url)}" target="_blank" rel="noopener">\u{1F4CE} ${escapeHtml(s.data.materials.logoFile.fileName)}</a><span class="sp-sub">${escapeHtml(s.data.materials.logoFile.uploadedAt || '')}</span></div>` : '<span class="sp-sub">Not yet — sponsors upload it in their portal.</span>'}
+            ${(s.data.materials || {}).logoFile ? `
+              <div class="sk-file-row">
+                <a href="${escapeHtml(s.data.materials.logoFile.url)}" target="_blank" rel="noopener">\u{1F4CE} ${escapeHtml(s.data.materials.logoFile.fileName)}</a>
+                <span class="sp-sub">${fmtFileSize(s.data.materials.logoFile.fileSize)} · ${escapeHtml(s.data.materials.logoFile.uploadedAt || '')}</span>
+                <button class="sp-mini-btn" onclick="removeSponsorFile('${s.id}','logoFile')">&times;</button>
+              </div>` : `
+              <div class="sp-add-row"><input type="file" id="sp-logoFile-input-${s.id}" style="flex:1;"><button class="sp-mini-btn" onclick="uploadSponsorFile('${s.id}','logoFile')">Upload</button></div>`}
           </div>
           <div class="sp-field" style="grid-column:1/-1;">
             <label>Conference app description</label>
