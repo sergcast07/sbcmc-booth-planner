@@ -6091,8 +6091,9 @@ function sponsorPortalItems(s) {
     const sp = spec[i.key];
     const due = SPV_DUE[sp.due];
     const days = spvDaysLeft(due);
-    const status = i.done ? 'done' : submitted(sp.pk) ? 'review' : today > due ? 'overdue' : days <= 14 ? 'soon' : 'todo';
-    return { key: i.key, label: sp.label(i), due, dueKey: sp.due, days, status, go: sp.go };
+    const shipped = i.key === 'handout' && (submitted('insertTracking') || !!(s.data.materials || {}).insertTracking);
+    const status = i.done ? 'done' : (shipped || submitted(sp.pk)) ? 'review' : today > due ? 'overdue' : days <= 14 ? 'soon' : 'todo';
+    return { key: i.key, label: sp.label(i), due, dueKey: sp.due, days, status, go: sp.go, shipped };
   }).sort((a, b) => a.due.localeCompare(b.due));
 }
 function sponsorPortalTrackerHTML(s, items) {
@@ -6112,12 +6113,12 @@ function sponsorPortalTrackerHTML(s, items) {
     return `<li class="spv-step spv-step-${st}"><span class="spv-dot">${dot}</span><span class="spv-step-label">${m.label}</span><span class="spv-step-sub">${m.sub}</span></li>`;
   }).join('');
   const pill = i => ({
-    done: 'Received ✓', review: 'In review', overdue: 'Overdue',
+    done: 'Received ✓', review: i.shipped ? 'On its way' : 'In review', overdue: 'Overdue',
     soon: i.days === 0 ? 'Due today' : 'Due in ' + i.days + ' day' + (i.days === 1 ? '' : 's'),
     todo: 'Due ' + spvDateLabel(i.due).replace(/^\w+, /, '')
   })[i.status];
   const icon = i => ({ done: '✓', review: '…', overdue: '!', soon: '', todo: '' })[i.status];
-  const sub = i => i.status === 'done' ? 'Received — thank you!' : i.status === 'review' ? 'Submitted — our team is reviewing it'
+  const sub = i => i.status === 'done' ? 'Received — thank you!' : i.shipped ? 'Shipped — we’ll mark it received when it arrives' : i.status === 'review' ? 'Submitted — our team is reviewing it'
     : i.status === 'overdue' ? 'Was due ' + spvDateLabel(i.due) + ' — please send as soon as you can' : 'Due ' + spvDateLabel(i.due);
   const banner = !items.length ? '' : got === items.length
     ? `<div class="spv-allset"><span class="spv-allset-check">✓</span><div><b>You're all set!</b><div>We have everything we need from you. We'll be in touch with your booth location closer to April.</div></div></div>`
@@ -6156,7 +6157,7 @@ function renderSponsorPublicView() {
   const pkg = s.package ? getPkg(s.package) : null;
   const adItem = itemFor('boothAd');
   const adHalf = adItem && /^half/i.test(adItem.label);
-  const dueNote = key => { const i = itemFor(key); return i ? ` <span class="spv-due spv-due-${i.status}">${i.status === 'done' ? 'Received ✓' : i.status === 'review' ? 'In review' : i.status === 'overdue' ? 'Overdue' : 'Due ' + spvDateLabel(i.due)}</span>` : ''; };
+  const dueNote = key => { const i = itemFor(key); return i ? ` <span class="spv-due spv-due-${i.status}">${i.status === 'done' ? 'Received ✓' : i.shipped ? 'On its way' : i.status === 'review' ? 'In review' : i.status === 'overdue' ? 'Overdue' : 'Due ' + spvDateLabel(i.due)}</span>` : ''; };
 
   const badgeNamesHtml = badgeNames.map((name, i) => `
     <div class="spv-badge-row">
@@ -6172,9 +6173,15 @@ function renderSponsorPublicView() {
     return `
       <div class="spv-file-block">
         <b>${escapeHtml(label)}</b>${dims ? ' <span class="sp-sub">(' + escapeHtml(dims) + ')</span>' : ''}${pendingTag(kind)}
-        ${isPendingRemoval ? '<div class="sp-sub">Removal in review.</div>' : file ? `<div class="sp-sub">${filePending ? 'Submitted' : 'On file'}: <a href="${escapeHtml(file.url)}" target="_blank" rel="noopener">${escapeHtml(file.fileName)}</a> on ${escapeHtml(file.uploadedAt || '')}</div><button class="sp-mini-btn" onclick="portalRemoveFile('${s.id}', '${kind}')">Remove</button>` : '<div class="sp-sub">Not uploaded yet.</div>'}
+        ${isPendingRemoval ? '<div class="sp-sub">Removal in review.</div>' : file ? `<div class="sp-sub">${filePending ? 'Submitted' : 'On file'}${file.isExternalLink ? ' (link)' : ''}: <a href="${escapeHtml(file.url)}" target="_blank" rel="noopener">${escapeHtml(file.isExternalLink ? file.url : file.fileName)}</a> on ${escapeHtml(file.uploadedAt || '')}</div><button class="sp-mini-btn" onclick="portalRemoveFile('${s.id}', '${kind}')">Remove</button>` : '<div class="sp-sub">Not sent yet.</div>'}
         <input type="file" id="sp-${kind}-input-${s.id}" style="margin-top:6px;">
         <button class="sp-add-btn" onclick="portalUploadFile('${s.id}', '${kind}')">Upload</button>
+        <div class="spv-or-link">
+          <span class="spv-or-link-label">— or paste a download link instead —</span>
+          <input type="url" id="spv-link-${kind}-${s.id}" placeholder="https://…">
+          <button class="sp-mini-btn" onclick="portalSetFileLink('${s.id}', '${kind}')">Save Link</button>
+          <div class="sp-sub sp-sub-wrap" style="margin-top:4px;">A Dropbox, Google Drive, WeTransfer or similar link works. Make sure anyone with the link can open it.</div>
+        </div>
       </div>
     `;
   }
@@ -6216,7 +6223,7 @@ function renderSponsorPublicView() {
       <label class="spv-field">About your organization — a paragraph or two (roughly 75–150 words)${pendingTag('appDescription')}
         <textarea class="spv-textarea" rows="6" onchange="portalUpdateAppField('${s.id}', 'appDescription', this.value)" placeholder="Who you are, how you serve churches, worship ministries, schools, etc., and what attendees will find at your booth.">${escapeHtml(portalStagedValue(s, 'appDescription', app.description || ''))}</textarea>
       </label>
-      <label class="spv-field">Website link (optional)${pendingTag('appWebsite')}<input type="url" value="${escapeHtml(portalStagedValue(s, 'appWebsite', app.website || ''))}" onchange="portalUpdateAppField('${s.id}', 'appWebsite', this.value)" placeholder="Leave blank to use the website from your registration"></label>
+      <label class="spv-field">Website link (optional) — where attendees can learn more${pendingTag('appWebsite')}<input type="url" value="${escapeHtml(portalStagedValue(s, 'appWebsite', app.website || ''))}" onchange="portalUpdateAppField('${s.id}', 'appWebsite', this.value)" placeholder="https://"></label>
       ${fileBlock('logoFile', 'Logo' , 'vector or high-resolution PNG')}
       <p class="sp-sub sp-sub-wrap">Your logo is used in the booklet, on the SBCMC website and in the app.${dueNote('website')}</p>
     </div>
@@ -6258,6 +6265,7 @@ function renderSponsorPublicView() {
       <div class="dv-section-title">Welcome bag inserts${dueNote('handout')}</div>
       <p class="sp-sub sp-sub-wrap">Please have your inserts <b>delivered to the church by Monday, March 15</b>. We're planning for <b>1,100–1,200</b> bags. Label each box with your organization name and “Welcome Bag Inserts.”</p>
       <div class="spv-address"><b>Attn: SBCMC</b><br>Hunter Street Baptist Church<br>2600 John Hawkins Parkway<br>Hoover, AL 35244</div>
+      <label class="spv-field">Tracking number — carrier and number, once your inserts ship${pendingTag('insertTracking')}<input type="text" value="${escapeHtml(portalStagedValue(s, 'insertTracking', materials.insertTracking || ''))}" onchange="portalUpdateAppField('${s.id}', 'insertTracking', this.value)" placeholder="e.g. UPS 1Z999AA10123456784"></label>
       <p class="sp-sub sp-sub-wrap">We'll mark this received once your boxes arrive.</p>
     </div>` : ''}
 
@@ -6269,7 +6277,7 @@ function renderSponsorPublicView() {
         <li><b>Load-out:</b> please have your booth packed up and out by <b>2:00 PM on Wednesday, April 14</b>.</li>
         <li><b>Shipping booth materials in advance?</b> We can store a limited number of items. Contact the conference coordinator first for when and how to ship.</li>
       </ul>
-      <p class="sp-sub sp-sub-wrap">Shipping inserts or booth materials? Add the carrier, tracking number and expected arrival here so we can watch for it.</p>
+      <p class="sp-sub sp-sub-wrap">Shipping booth materials ahead of time? Once we've arranged it, add the carrier, tracking number and expected arrival here so we can watch for it.</p>
       <textarea class="spv-textarea" rows="3" onchange="portalUpdateShipping('${s.id}', this.value)" placeholder="e.g. UPS, tracking 1Z..., arriving 3/10, 2 boxes">${escapeHtml(portalStagedValue(s, 'shipping', logistics.shipping || ''))}</textarea>
       <p class="sp-sub sp-sub-wrap">Your booth location and a floor map will be posted closer to April. The conference app also includes booth scanning, so you can capture contact info from everyone who stops by; setup instructions are coming in the spring.</p>
     </div>` : ''}
@@ -15087,40 +15095,44 @@ function sponsorDetailHTML(s) {
             <label>Program booklet ad</label>
             ${(s.data.materials || {}).boothAdFile ? `
               <div class="sk-file-row">
-                <a href="${escapeHtml(s.data.materials.boothAdFile.url)}" target="_blank" rel="noopener">\u{1F4CE} ${escapeHtml(s.data.materials.boothAdFile.fileName)}</a>
+                <a href="${escapeHtml(s.data.materials.boothAdFile.url)}" target="_blank" rel="noopener">\u{1F4CE} ${escapeHtml(s.data.materials.boothAdFile.isExternalLink ? s.data.materials.boothAdFile.url : s.data.materials.boothAdFile.fileName)}</a>
                 <span class="sp-sub">${fmtFileSize(s.data.materials.boothAdFile.fileSize)} · ${escapeHtml(s.data.materials.boothAdFile.uploadedAt)}</span>
                 <button class="sp-mini-btn" onclick="removeSponsorFile('${s.id}','boothAdFile')">&times;</button>
               </div>` : `
-              <div class="sp-add-row"><input type="file" id="sp-boothAdFile-input-${s.id}" style="flex:1;"><button class="sp-mini-btn" onclick="uploadSponsorBoothAd('${s.id}')">Upload</button></div>`}
+              <div class="sp-add-row"><input type="file" id="sp-boothAdFile-input-${s.id}" style="flex:1;"><button class="sp-mini-btn" onclick="uploadSponsorBoothAd('${s.id}')">Upload</button></div>
+              <div class="sp-add-row"><input type="url" id="sp-boothAdFile-link-${s.id}" placeholder="…or paste a download link" style="flex:1;"><button class="sp-mini-btn" onclick="setSponsorFileLink('${s.id}','boothAdFile')">Save link</button></div>`}
           </div>
           <div class="sp-field" style="grid-column:1/-1;">
             <label>Display graphic</label>
             ${(s.data.materials || {}).displayGraphicFile ? `
               <div class="sk-file-row">
-                <a href="${escapeHtml(s.data.materials.displayGraphicFile.url)}" target="_blank" rel="noopener">\u{1F4CE} ${escapeHtml(s.data.materials.displayGraphicFile.fileName)}</a>
+                <a href="${escapeHtml(s.data.materials.displayGraphicFile.url)}" target="_blank" rel="noopener">\u{1F4CE} ${escapeHtml(s.data.materials.displayGraphicFile.isExternalLink ? s.data.materials.displayGraphicFile.url : s.data.materials.displayGraphicFile.fileName)}</a>
                 <span class="sp-sub">${fmtFileSize(s.data.materials.displayGraphicFile.fileSize)} · ${escapeHtml(s.data.materials.displayGraphicFile.uploadedAt)}</span>
                 <button class="sp-mini-btn" onclick="removeSponsorFile('${s.id}','displayGraphicFile')">&times;</button>
               </div>` : `
-              <div class="sp-add-row"><input type="file" id="sp-displayGraphicFile-input-${s.id}" style="flex:1;"><button class="sp-mini-btn" onclick="uploadSponsorDisplayGraphic('${s.id}')">Upload</button></div>`}
+              <div class="sp-add-row"><input type="file" id="sp-displayGraphicFile-input-${s.id}" style="flex:1;"><button class="sp-mini-btn" onclick="uploadSponsorDisplayGraphic('${s.id}')">Upload</button></div>
+              <div class="sp-add-row"><input type="url" id="sp-displayGraphicFile-link-${s.id}" placeholder="…or paste a download link" style="flex:1;"><button class="sp-mini-btn" onclick="setSponsorFileLink('${s.id}','displayGraphicFile')">Save link</button></div>`}
           </div>
           <div class="sp-field" style="grid-column:1/-1;">
             <label>Logo</label>
             ${(s.data.materials || {}).logoFile ? `
               <div class="sk-file-row">
-                <a href="${escapeHtml(s.data.materials.logoFile.url)}" target="_blank" rel="noopener">\u{1F4CE} ${escapeHtml(s.data.materials.logoFile.fileName)}</a>
+                <a href="${escapeHtml(s.data.materials.logoFile.url)}" target="_blank" rel="noopener">\u{1F4CE} ${escapeHtml(s.data.materials.logoFile.isExternalLink ? s.data.materials.logoFile.url : s.data.materials.logoFile.fileName)}</a>
                 <span class="sp-sub">${fmtFileSize(s.data.materials.logoFile.fileSize)} · ${escapeHtml(s.data.materials.logoFile.uploadedAt || '')}</span>
                 <button class="sp-mini-btn" onclick="removeSponsorFile('${s.id}','logoFile')">&times;</button>
               </div>` : `
-              <div class="sp-add-row"><input type="file" id="sp-logoFile-input-${s.id}" style="flex:1;"><button class="sp-mini-btn" onclick="uploadSponsorFile('${s.id}','logoFile')">Upload</button></div>`}
+              <div class="sp-add-row"><input type="file" id="sp-logoFile-input-${s.id}" style="flex:1;"><button class="sp-mini-btn" onclick="uploadSponsorFile('${s.id}','logoFile')">Upload</button></div>
+              <div class="sp-add-row"><input type="url" id="sp-logoFile-link-${s.id}" placeholder="…or paste a download link" style="flex:1;"><button class="sp-mini-btn" onclick="setSponsorFileLink('${s.id}','logoFile')">Save link</button></div>`}
           </div>
           <div class="sp-field" style="grid-column:1/-1;">
             <label>Conference app description</label>
             <textarea rows="3" onchange="updateSponsorNested('${s.id}','appListing','description',this.value)" placeholder="Sponsors send this through their portal">${escapeHtml((s.data.appListing || {}).description || '')}</textarea>
           </div>
-          <div class="sp-field"><label>App website link</label><input type="url" value="${escapeHtml((s.data.appListing || {}).website || '')}" onchange="updateSponsorNested('${s.id}','appListing','website',this.value)" placeholder="Blank = registration website"></div>
+          <div class="sp-field"><label>App website link</label><input type="url" value="${escapeHtml((s.data.appListing || {}).website || '')}" onchange="updateSponsorNested('${s.id}','appListing','website',this.value)" placeholder="https://"></div>
           <div class="sp-field"><label>3-minute video link</label><input type="url" value="${escapeHtml((s.data.materials || {}).videoLink || '')}" onchange="updateSponsorNested('${s.id}','materials','videoLink',this.value)"></div>
           <div class="sp-field" style="grid-column:1/-1;"><label>Giveaway prize</label><input type="text" value="${escapeHtml((s.data.materials || {}).giveawayDetails || '')}" onchange="updateSponsorNested('${s.id}','materials','giveawayDetails',this.value)"></div>
           <div class="sp-check" style="grid-column:1/-1;"><input id="sp-handout-${s.id}" type="checkbox" ${(s.data.materials || {}).welcomeBagHandoutReceived ? 'checked' : ''} onchange="updateSponsorNested('${s.id}','materials','welcomeBagHandoutReceived',this.checked)"><label for="sp-handout-${s.id}"> Welcome bag handout received (mailed in)</label></div>
+          <div class="sp-field" style="grid-column:1/-1;"><label>Insert tracking number</label><input type="text" value="${escapeHtml((s.data.materials || {}).insertTracking || '')}" onchange="updateSponsorNested('${s.id}','materials','insertTracking',this.value)" placeholder="Sponsors add this in their portal"></div>
           </div>
         </fieldset>
 
@@ -15264,7 +15276,8 @@ const SPONSOR_PENDING_FIELD_MAP = {
   videoLink: { label: '3-Minute Video Link', apply: (s, v) => { if (!s.data.materials) s.data.materials = {}; s.data.materials.videoLink = v; } },
   giveawayDetails: { label: 'Giveaway Prize', apply: (s, v) => { if (!s.data.materials) s.data.materials = {}; s.data.materials.giveawayDetails = v; } },
   appDescription: { label: 'Conference App Description', apply: (s, v) => { if (!s.data.appListing) s.data.appListing = {}; s.data.appListing.description = v; } },
-  appWebsite: { label: 'Conference App Website Link', apply: (s, v) => { if (!s.data.appListing) s.data.appListing = {}; s.data.appListing.website = v; } }
+  appWebsite: { label: 'Conference App Website Link', apply: (s, v) => { if (!s.data.appListing) s.data.appListing = {}; s.data.appListing.website = v; } },
+  insertTracking: { label: 'Welcome Bag Insert Tracking', apply: (s, v) => { if (!s.data.materials) s.data.materials = {}; s.data.materials.insertTracking = v; } }
 };
 // Portal fields that are uploaded files (stored in SPONSOR_MATERIALS_BUCKET).
 const SPONSOR_FILE_KEYS = ['boothAdFile', 'displayGraphicFile', 'logoFile'];
@@ -15284,6 +15297,7 @@ function sponsorLiveFieldValue(s, key) {
     case 'giveawayDetails': return (s.data.materials || {}).giveawayDetails || '';
     case 'appDescription': return (s.data.appListing || {}).description || '';
     case 'appWebsite': return (s.data.appListing || {}).website || '';
+    case 'insertTracking': return (s.data.materials || {}).insertTracking || '';
     default: return undefined;
   }
 }
@@ -15317,7 +15331,7 @@ function formatSponsorPendingValue(key, value) {
     return names.length ? names.join(', ') : '(none)';
   }
   if (SPONSOR_FILE_KEYS.includes(key)) {
-    return value ? value.fileName : '(none)';
+    return value ? (value.isExternalLink ? 'Link: ' + value.url : value.fileName) : '(none)';
   }
   return value ? value : '(blank)';
 }
@@ -15437,6 +15451,31 @@ async function portalUploadFile(id, kind) {
   input.value = '';
   stageSponsorChange(id, kind, fileInfo);
   toast('Uploaded ' + file.name + ' — pending review by our team.');
+}
+// A download link (Dropbox, Drive...) instead of an upload -- stored like a file, flagged as a link,
+// so it goes through the same review and counts the same on their tracker.
+function sponsorLinkFileInfo(input) {
+  const url = (input && input.value || '').trim();
+  if (!url) { toast('Paste a link first.'); return null; }
+  if (!/^https?:\/\//i.test(url)) { toast('That doesn’t look like a valid link — make sure it starts with http:// or https://'); return null; }
+  return { fileName: 'Linked file', filePath: '', fileSize: 0, url, uploadedAt: new Date().toISOString().slice(0, 10), isExternalLink: true };
+}
+function portalSetFileLink(id, kind) {
+  const input = document.getElementById('spv-link-' + kind + '-' + id);
+  const info = sponsorLinkFileInfo(input); if (!info) return;
+  input.value = '';
+  stageSponsorChange(id, kind, info);
+  toast('Link saved — pending review by our team.');
+}
+function setSponsorFileLink(id, kind) {
+  const s = getSponsor(id); if (!s) return;
+  const input = document.getElementById('sp-' + kind + '-link-' + id);
+  const info = sponsorLinkFileInfo(input); if (!info) return;
+  if (!s.data.materials) s.data.materials = {};
+  s.data.materials[kind] = info;
+  pushSponsor(s);
+  refreshSponsorAfterEdit(id);
+  toast('Link saved.');
 }
 function portalUploadBoothAd(id) { return portalUploadFile(id, 'boothAdFile'); }
 function portalUploadDisplayGraphic(id) { return portalUploadFile(id, 'displayGraphicFile'); }
