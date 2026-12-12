@@ -693,6 +693,62 @@ if (/[?&]view=checkin(&|$)/.test(location.search)) document.title = 'SBCMC Check
   .spv-done-banner { background: rgba(46,139,87,0.12); color: #2E8B57; border: 1px solid rgba(46,139,87,0.3); border-radius: 8px; padding: 10px 14px; font-size: 12.5px; font-weight: 600; margin-bottom: 12px; }
   .spv-allset-banner { background: rgba(46,139,87,0.12); color: #2E8B57; border: 1px solid rgba(46,139,87,0.3); border-radius: 8px; padding: 10px 14px; font-size: 12.5px; font-weight: 600; margin-bottom: 14px; }
   .spv-done-btn { width: 100%; padding: 13px 20px; font-size: 14px; }
+  .spv-package { background: var(--teal-pale); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; }
+  .spv-package span { display: block; font-size: 12px; color: var(--ink-soft); }
+  .spv-package span:first-child { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+  .spv-package b { display: block; font-size: 17px; color: var(--teal-deep); margin: 2px 0; }
+  .spv-tracker { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px 12px; margin-bottom: 14px; }
+  .spv-tracker-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; margin-bottom: 8px; }
+  .spv-pct { font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--teal-deep); }
+  .spv-bar { height: 10px; border-radius: 6px; background: #ECEAE3; overflow: hidden; margin-bottom: 16px; }
+  .spv-bar div { height: 100%; background: linear-gradient(90deg, #2E8B57, #3FA96C); border-radius: 6px; transition: width 0.4s; }
+  .spv-steps { list-style: none; display: flex; padding: 0; margin: 0; }
+  .spv-step { flex: 1; text-align: center; position: relative; font-size: 11.5px; color: var(--ink-soft); }
+  .spv-step::before { content: ''; position: absolute; top: 13px; left: -50%; width: 100%; height: 3px; background: #E2E1DA; z-index: 0; }
+  .spv-step:first-child::before { display: none; }
+  .spv-step-done::before, .spv-step-overdue::before, .spv-step-current::before { background: #A9D1BC; }
+  .spv-dot { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: 0 auto 6px; border-radius: 50%; background: #fff; border: 3px solid #D8D7D0; font-size: 14px; font-weight: 800; color: #fff; box-sizing: border-box; }
+  .spv-step-done .spv-dot { background: #2E8B57; border-color: #2E8B57; }
+  .spv-step-overdue .spv-dot { background: #C0392B; border-color: #C0392B; }
+  .spv-step-current .spv-dot { border-color: var(--gold); box-shadow: 0 0 0 5px rgba(161,122,38,0.18); }
+  .spv-step-label { display: block; font-weight: 700; color: var(--ink); }
+  .spv-step-overdue .spv-step-label { color: #A52620; }
+  .spv-step-sub { display: block; line-height: 1.3; }
+  .spv-allset { display: flex; gap: 12px; align-items: center; background: #E6F2EC; border: 1.5px solid #A9D1BC; color: #1F5A3F; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; font-size: 13.5px; }
+  .spv-allset b { font-size: 16px; }
+  .spv-allset-check { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: #2E8B57; color: #fff; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .spv-overdue-banner { background: #FBE9E7; border: 1.5px solid #E8A598; color: #8A1F12; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; font-size: 13.5px; }
+  .spv-checklist { display: flex; flex-direction: column; gap: 8px; margin-bottom: 26px; }
+  .spv-ck { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--panel); text-decoration: none; color: var(--ink); }
+  .spv-ck:hover { border-color: var(--teal); }
+  .spv-ck-icon { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid #D8D7D0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff; box-sizing: border-box; }
+  .spv-ck-text { flex: 1; min-width: 0; }
+  .spv-ck-text b { display: block; font-size: 14px; }
+  .spv-ck-text small { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 1px; }
+  .spv-ck-pill { flex-shrink: 0; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: #EFEFEC; color: var(--ink-soft); white-space: nowrap; }
+  .spv-ck-done { background: #F2F8F4; border-color: #A9D1BC; }
+  .spv-ck-done .spv-ck-icon { background: #2E8B57; border-color: #2E8B57; }
+  .spv-ck-done .spv-ck-pill { background: #2E8B57; color: #fff; }
+  .spv-ck-review .spv-ck-icon { background: var(--teal); border-color: var(--teal); }
+  .spv-ck-review .spv-ck-pill { background: var(--teal-pale); color: var(--teal-deep); }
+  .spv-ck-overdue { background: #FDF3F1; border-color: #E8A598; }
+  .spv-ck-overdue .spv-ck-icon { background: #C0392B; border-color: #C0392B; }
+  .spv-ck-overdue .spv-ck-text small { color: #A52620; }
+  .spv-ck-overdue .spv-ck-pill { background: #C0392B; color: #fff; }
+  .spv-ck-soon .spv-ck-icon { border-color: var(--gold); }
+  .spv-ck-soon .spv-ck-pill { background: #FDF3DC; color: #7A5410; }
+  .spv-due { display: inline-block; margin-left: 8px; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #EFEFEC; color: var(--ink-soft); vertical-align: middle; letter-spacing: 0; text-transform: none; }
+  .spv-due-done { background: #2E8B57; color: #fff; }
+  .spv-due-review { background: var(--teal-pale); color: var(--teal-deep); }
+  .spv-due-overdue { background: #C0392B; color: #fff; }
+  .spv-due-soon { background: #FDF3DC; color: #7A5410; }
+  .spv-specs { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 13px; background: var(--teal-pale); border-radius: 8px; overflow: hidden; }
+  .spv-specs td { padding: 7px 12px; border-bottom: 2px solid #fff; vertical-align: top; }
+  .spv-specs td:first-child { color: var(--ink-soft); width: 34%; }
+  .spv-address { background: var(--teal-pale); border-radius: 8px; padding: 12px 16px; font-size: 14px; line-height: 1.5; margin: 8px 0; }
+  .spv-list { margin: 4px 0 10px; padding-left: 20px; font-size: 13.5px; line-height: 1.55; }
+  .spv-list li { margin-bottom: 6px; }
+  @media (max-width: 520px) { .spv-step-sub { display: none; } .spv-ck-pill { font-size: 10px; padding: 3px 7px; } }
   .spv-pending-banner { background: rgba(197,161,84,0.15); color: #8a6d1f; border: 1px solid rgba(197,161,84,0.4); border-radius: 8px; padding: 10px 14px; font-size: 12.5px; font-weight: 600; margin-bottom: 20px; }
   .spv-pending-tag { display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #8a6d1f; background: rgba(197,161,84,0.18); border-radius: 10px; padding: 2px 8px; margin-left: 6px; vertical-align: middle; }
   .spv-rider-banner {
@@ -5992,21 +6048,119 @@ async function initSponsorPublicView() {
   }
 }
 
+// What the sponsor portal tracks, in the order sponsors see it: everything sponsorNeeds() says we
+// still need from them that they can send through this page, each with its 2027 due date. A
+// sponsor's own upload or entry counts as "In review" until staff approve it (pendingChanges).
+const SPV_DUE = { early: '2027-01-15', mid: '2027-03-01', bags: '2027-03-15' };
+const SPV_MILESTONES = [
+  { date: '2027-01-15', due: 'early', label: 'Jan 15', sub: 'Booklet & app' },
+  { date: '2027-03-01', due: 'mid', label: 'Mar 1', sub: 'Graphics & booth' },
+  { date: '2027-03-15', due: 'bags', label: 'Mar 15', sub: 'Bag inserts' },
+  { date: '2027-04-11', label: 'Apr 11', sub: 'Load-in', booth: true },
+  { date: '2027-04-14', label: 'Apr 14', sub: 'Load-out', booth: true }
+];
+function spvToday() { return new Date().toLocaleDateString('en-CA'); }
+function spvDateLabel(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+function spvDaysLeft(iso) { return Math.round((new Date(iso + 'T12:00:00') - new Date(spvToday() + 'T12:00:00')) / 86400000); }
+function sponsorPortalItems(s) {
+  const pend = s.data.pendingChanges || {};
+  const submitted = k => {
+    const p = k && pend[k];
+    if (!p || p.new === null || p.new === undefined || p.new === '') return false;
+    return Array.isArray(p.new) ? p.new.some(n => n && String(n).trim()) : true;
+  };
+  const needs = sponsorNeeds(s);
+  const spec = {
+    boothAd: { due: 'early', pk: 'boothAdFile', go: 'spv-ad', label: i => i.label },
+    website: { due: 'early', pk: 'logoFile', go: 'spv-app', label: () => 'Logo (booklet, website and app)' },
+    appListing: { due: 'early', pk: 'appDescription', go: 'spv-app', label: () => 'Organization description for the conference app' },
+    displayGraphic: { due: 'mid', pk: 'displayGraphicFile', go: 'spv-graphic', label: () => 'Screen graphic (1920×1080)' },
+    'addon-3-minute-video-spot': { due: 'mid', pk: 'videoLink', go: 'spv-video', label: () => '3-minute video' },
+    'addon-giveaway-during-main-session': { due: 'mid', pk: 'giveawayDetails', go: 'spv-giveaway', label: () => 'Giveaway prize details' },
+    badges: { due: 'mid', pk: 'badgeNames', go: 'spv-badges', label: () => 'Names of your booth representatives' },
+    handout: { due: 'bags', go: 'spv-bags', label: () => 'Welcome bag inserts delivered to the church' }
+  };
+  const picked = needs.filter(i => spec[i.key]);
+  // Everyone needs a logo for the app, even a package without a website listing; signage logos
+  // for food sponsorships are the same file.
+  if (!picked.some(i => i.key === 'website')) {
+    picked.unshift({ key: 'website', done: !!(s.data.materials || {}).logoFile || needs.some(i => /^Logo for/.test(i.label) && i.done) });
+  }
+  const today = spvToday();
+  return picked.map(i => {
+    const sp = spec[i.key];
+    const due = SPV_DUE[sp.due];
+    const days = spvDaysLeft(due);
+    const status = i.done ? 'done' : submitted(sp.pk) ? 'review' : today > due ? 'overdue' : days <= 14 ? 'soon' : 'todo';
+    return { key: i.key, label: sp.label(i), due, dueKey: sp.due, days, status, go: sp.go };
+  }).sort((a, b) => a.due.localeCompare(b.due));
+}
+function sponsorPortalTrackerHTML(s, items) {
+  const got = items.filter(i => i.status === 'done' || i.status === 'review').length;
+  const pct = items.length ? Math.round(got / items.length * 100) : 100;
+  const overdue = items.filter(i => i.status === 'overdue');
+  const hasBooth = !s.data.noBoothNeeded;
+  const today = spvToday();
+  let currentSet = false;
+  const steps = SPV_MILESTONES.filter(m => m.booth ? hasBooth : items.some(i => i.dueKey === m.due)).map(m => {
+    const mine = m.due ? items.filter(i => i.dueKey === m.due) : [];
+    let st;
+    if (m.due) st = mine.every(i => i.status === 'done' || i.status === 'review') ? 'done' : mine.some(i => i.status === 'overdue') ? 'overdue' : 'upcoming';
+    else st = today >= m.date ? 'done' : 'upcoming';
+    if (st === 'upcoming' && !currentSet) { st = 'current'; currentSet = true; }
+    const dot = st === 'done' ? '✓' : st === 'overdue' ? '!' : '';
+    return `<li class="spv-step spv-step-${st}"><span class="spv-dot">${dot}</span><span class="spv-step-label">${m.label}</span><span class="spv-step-sub">${m.sub}</span></li>`;
+  }).join('');
+  const pill = i => ({
+    done: 'Received ✓', review: 'In review', overdue: 'Overdue',
+    soon: i.days === 0 ? 'Due today' : 'Due in ' + i.days + ' day' + (i.days === 1 ? '' : 's'),
+    todo: 'Due ' + spvDateLabel(i.due).replace(/^\w+, /, '')
+  })[i.status];
+  const icon = i => ({ done: '✓', review: '…', overdue: '!', soon: '', todo: '' })[i.status];
+  const sub = i => i.status === 'done' ? 'Received — thank you!' : i.status === 'review' ? 'Submitted — our team is reviewing it'
+    : i.status === 'overdue' ? 'Was due ' + spvDateLabel(i.due) + ' — please send as soon as you can' : 'Due ' + spvDateLabel(i.due);
+  const banner = !items.length ? '' : got === items.length
+    ? `<div class="spv-allset"><span class="spv-allset-check">✓</span><div><b>You're all set!</b><div>We have everything we need from you. We'll be in touch with your booth location closer to April.</div></div></div>`
+    : overdue.length ? `<div class="spv-overdue-banner"><b>${overdue.length} item${overdue.length === 1 ? ' is' : 's are'} past due.</b> Please send ${overdue.length === 1 ? 'it' : 'them'} as soon as you can so we can include you in the program and app.</div>` : '';
+  return `
+    <div class="spv-tracker">
+      <div class="spv-tracker-top"><div><b>${got} of ${items.length}</b> items in</div><div class="spv-pct">${pct}%</div></div>
+      <div class="spv-bar"><div style="width:${pct}%"></div></div>
+      <ol class="spv-steps">${steps}</ol>
+    </div>
+    ${banner}
+    ${items.length ? `<div class="spv-checklist">${items.map(i => `
+      <a class="spv-ck spv-ck-${i.status}" href="#${i.go}" onclick="event.preventDefault(); document.getElementById('${i.go}').scrollIntoView({ behavior: 'smooth', block: 'start' });">
+        <span class="spv-ck-icon">${icon(i)}</span>
+        <span class="spv-ck-text"><b>${escapeHtml(i.label)}</b><small>${escapeHtml(sub(i))}</small></span>
+        <span class="spv-ck-pill">${pill(i)}</span>
+      </a>`).join('')}</div>` : ''}`;
+}
+
 function renderSponsorPublicView() {
   const s = sponsorPublicRecord;
   if (!s) return;
   document.getElementById('spv-org-name').textContent = s.org || 'Your Organization';
 
   const pending = s.data.pendingChanges || {};
-  const pendingTag = key => pending[key] ? ' <span class="spv-pending-tag">Pending review</span>' : '';
+  const pendingTag = key => pending[key] ? ' <span class="spv-pending-tag">In review</span>' : '';
 
   const logistics = s.data.logistics || {};
   const materials = s.data.materials || {};
+  const app = s.data.appListing || {};
   const badgeNames = portalWorkingBadgeNames(s);
+  const items = sponsorPortalItems(s);
+  const has = key => items.some(i => i.key === key);
+  const itemFor = key => items.find(i => i.key === key);
+  const hasBooth = !s.data.noBoothNeeded;
+  const pkg = s.package ? getPkg(s.package) : null;
+  const adItem = itemFor('boothAd');
+  const adHalf = adItem && /^half/i.test(adItem.label);
+  const dueNote = key => { const i = itemFor(key); return i ? ` <span class="spv-due spv-due-${i.status}">${i.status === 'done' ? 'Received ✓' : i.status === 'review' ? 'In review' : i.status === 'overdue' ? 'Overdue' : 'Due ' + spvDateLabel(i.due)}</span>` : ''; };
 
   const badgeNamesHtml = badgeNames.map((name, i) => `
     <div class="spv-badge-row">
-      <input type="text" value="${escapeHtml(name)}" placeholder="Full name for badge" onchange="portalUpdateBadgeName('${s.id}', ${i}, this.value)">
+      <input type="text" value="${escapeHtml(name)}" placeholder="First and last name" onchange="portalUpdateBadgeName('${s.id}', ${i}, this.value)">
       <button class="sp-mini-btn" onclick="portalRemoveBadgeName('${s.id}', ${i})">Remove</button>
     </div>
   `).join('') || '<div class="sp-sub">No booth staff added yet.</div>';
@@ -6018,18 +6172,15 @@ function renderSponsorPublicView() {
     return `
       <div class="spv-file-block">
         <b>${escapeHtml(label)}</b>${dims ? ' <span class="sp-sub">(' + escapeHtml(dims) + ')</span>' : ''}${pendingTag(kind)}
-        ${isPendingRemoval ? '<div class="sp-sub">Removal pending review.</div>' : file ? `<div class="sp-sub">${filePending ? 'Proposed' : 'Uploaded'}: <a href="${escapeHtml(file.url)}" target="_blank" rel="noopener">${escapeHtml(file.fileName)}</a> on ${escapeHtml(file.uploadedAt || '')}</div><button class="sp-mini-btn" onclick="portalRemoveFile('${s.id}', '${kind}')">Remove</button>` : '<div class="sp-sub">Not uploaded yet.</div>'}
+        ${isPendingRemoval ? '<div class="sp-sub">Removal in review.</div>' : file ? `<div class="sp-sub">${filePending ? 'Submitted' : 'On file'}: <a href="${escapeHtml(file.url)}" target="_blank" rel="noopener">${escapeHtml(file.fileName)}</a> on ${escapeHtml(file.uploadedAt || '')}</div><button class="sp-mini-btn" onclick="portalRemoveFile('${s.id}', '${kind}')">Remove</button>` : '<div class="sp-sub">Not uploaded yet.</div>'}
         <input type="file" id="sp-${kind}-input-${s.id}" style="margin-top:6px;">
-        <button class="sp-add-btn" onclick="${kind === 'boothAdFile' ? 'portalUploadBoothAd' : 'portalUploadDisplayGraphic'}('${s.id}')">Upload</button>
+        <button class="sp-add-btn" onclick="portalUploadFile('${s.id}', '${kind}')">Upload</button>
       </div>
     `;
   }
+  const specRows = rows => `<table class="spv-specs">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
 
   const pendingCount = Object.keys(pending).length;
-
-  // Sponsors arrange their own travel/lodging in every case (there's no conference-arranged
-  // option for sponsors the way there sometimes is for speakers), so this is always shown here
-  // once staff has set a link.
   const hotelInfoHtml = hotelInfoUrl ? `
     <div class="dv-section">
       <div class="dv-section-title">Hotel Options</div>
@@ -6039,7 +6190,90 @@ function renderSponsorPublicView() {
   ` : '';
 
   document.getElementById('spv-body').innerHTML = `
+    <p class="sp-sub sp-sub-wrap" style="font-size:14px; margin:0 0 16px;">Thank you for partnering with us for SBCMC 2027! Everything we need from you before April is on this page. Send items whenever they're ready; the tracker updates as they come in.</p>
+    ${pkg ? `<div class="spv-package"><span>Your package</span><b>${escapeHtml(pkg.label)}</b>${hasBooth ? `<span>${pkg.widthFt}′ × ${pkg.depthFt}′ booth · 8-ft table and 2 chairs · ${sponsorBadgeLimit(s)} rep badges and catered lunches</span>` : ''}</div>` : ''}
+
+    ${sponsorPortalTrackerHTML(s, items)}
     ${pendingCount > 0 ? `<div class="spv-pending-banner">Thanks! Our team will take a quick look at your update${pendingCount === 1 ? '' : 's'} shortly.</div>` : ''}
+
+    ${adItem ? `
+    <div class="dv-section" id="spv-ad">
+      <div class="dv-section-title">Program booklet ad${dueNote('boothAd')}</div>
+      <p class="sp-sub sp-sub-wrap">Your package includes a <b>${adHalf ? 'half-page' : 'full-page'} ad</b> in the conference booklet. Our designers start laying out the program in January, so the sooner the better.</p>
+      ${specRows([
+        ['Final ad size', adHalf ? '<b>8″ wide × 4″ tall</b>' : '<b>8″ × 8″</b>'],
+        ['Bleed', '0.125″ on all sides (file: <b>' + (adHalf ? '8.25″ × 4.25″' : '8.25″ × 8.25″') + '</b>)'],
+        ['Safe area', 'Keep text and logos 0.25″ from the edge (live area up to ' + (adHalf ? '7.5″ × 3.5″' : '7.5″ × 7.5″') + ')'],
+        ['Resolution', '300 dpi minimum'],
+        ['File format', 'High-resolution PDF or JPEG, full color. No crop or bleed marks needed.']
+      ])}
+      ${fileBlock('boothAdFile', 'Booklet ad', '')}
+    </div>` : ''}
+
+    <div class="dv-section" id="spv-app">
+      <div class="dv-section-title">Your listing in the conference app${dueNote('appListing')}</div>
+      <p class="sp-sub sp-sub-wrap">Every exhibitor and sponsor gets a profile in the new SBCMC conference app, where attendees can browse exhibitors, find your booth and save you to come back to.</p>
+      <label class="spv-field">About your organization — a paragraph or two (roughly 75–150 words)${pendingTag('appDescription')}
+        <textarea class="spv-textarea" rows="6" onchange="portalUpdateAppField('${s.id}', 'appDescription', this.value)" placeholder="Who you are, how you serve churches, worship ministries, schools, etc., and what attendees will find at your booth.">${escapeHtml(portalStagedValue(s, 'appDescription', app.description || ''))}</textarea>
+      </label>
+      <label class="spv-field">Website link (optional)${pendingTag('appWebsite')}<input type="url" value="${escapeHtml(portalStagedValue(s, 'appWebsite', app.website || ''))}" onchange="portalUpdateAppField('${s.id}', 'appWebsite', this.value)" placeholder="Leave blank to use the website from your registration"></label>
+      ${fileBlock('logoFile', 'Logo' , 'vector or high-resolution PNG')}
+      <p class="sp-sub sp-sub-wrap">Your logo is used in the booklet, on the SBCMC website and in the app.${dueNote('website')}</p>
+    </div>
+
+    ${has('displayGraphic') ? `
+    <div class="dv-section" id="spv-graphic">
+      <div class="dv-section-title">Screen graphic${dueNote('displayGraphic')}</div>
+      <p class="sp-sub sp-sub-wrap">Shown on the main screens and the TVs around campus. Keep text large and minimal, since it's seen from across the room.</p>
+      ${specRows([['Size', '<b>1920 × 1080</b> (16:9), HD quality'], ['File format', 'PNG or JPG']])}
+      ${fileBlock('displayGraphicFile', 'Screen graphic', '1920 × 1080')}
+    </div>` : ''}
+
+    ${has('addon-3-minute-video-spot') ? `
+    <div class="dv-section" id="spv-video">
+      <div class="dv-section-title">3-minute video${dueNote('addon-3-minute-video-spot')}</div>
+      <p class="sp-sub sp-sub-wrap">Shown before a main session. Our tech team reviews and approves each video and tests it on our screens before April. Please send an <b>MP4, 1920×1080 (16:9), 3 minutes or less</b>, as a download link (Dropbox, Google Drive, or similar).</p>
+      <label class="spv-field">Video download link${pendingTag('videoLink')}<input type="url" value="${escapeHtml(portalStagedValue(s, 'videoLink', materials.videoLink || ''))}" onchange="portalUpdateAppField('${s.id}', 'videoLink', this.value)" placeholder="https://"></label>
+    </div>` : ''}
+
+    ${has('addon-giveaway-during-main-session') ? `
+    <div class="dv-section" id="spv-giveaway">
+      <div class="dv-section-title">Main session giveaway${dueNote('addon-giveaway-during-main-session')}</div>
+      <label class="spv-field">What's the prize, and how many?${pendingTag('giveawayDetails')}<textarea class="spv-textarea" rows="2" onchange="portalUpdateAppField('${s.id}', 'giveawayDetails', this.value)">${escapeHtml(portalStagedValue(s, 'giveawayDetails', materials.giveawayDetails || ''))}</textarea></label>
+    </div>` : ''}
+
+    ${hasBooth ? `
+    <div class="dv-section" id="spv-badges">
+      <div class="dv-section-title">Booth representatives${pendingTag('badgeNames')}${dueNote('badges')}</div>
+      <p class="sp-sub sp-sub-wrap">Your sponsorship includes ${sponsorBadgeLimit(s)} badge${sponsorBadgeLimit(s) === 1 ? '' : 's'} and catered lunches on Monday and Tuesday. Add the first and last name of everyone staffing your booth, so their badges are printed and waiting.</p>
+      <div id="spv-badge-list">${badgeNamesHtml}</div>
+      ${badgeNames.length >= sponsorBadgeLimit(s)
+        ? `<p class="sp-sub sp-sub-wrap">You’ve used all ${sponsorBadgeLimit(s)} badges included with your sponsorship. If you need badges for additional attendees, please contact the conference coordinator to discuss.</p>`
+        : `<button class="sp-add-btn" onclick="portalAddBadgeName('${s.id}')">+ Add Badge Name</button>`}
+      <label class="sp-check" style="margin-top:14px;"><input type="checkbox" ${portalStagedValue(s, 'power', !!logistics.power) ? 'checked' : ''} onchange="portalUpdatePower('${s.id}', this.checked)"> ⚡ We’ll need a power strip at our booth (limited number available)${pendingTag('power')}</label>
+    </div>` : ''}
+
+    ${has('handout') ? `
+    <div class="dv-section" id="spv-bags">
+      <div class="dv-section-title">Welcome bag inserts${dueNote('handout')}</div>
+      <p class="sp-sub sp-sub-wrap">Please have your inserts <b>delivered to the church by Monday, March 15</b>. We're planning for <b>1,000</b> bags. Label each box with your organization name and “Welcome Bag Inserts.”</p>
+      <div class="spv-address"><b>Attn: SBCMC</b><br>Hunter Street Baptist Church<br>2600 John Hawkins Parkway<br>Hoover, AL 35244</div>
+      <p class="sp-sub sp-sub-wrap">We'll mark this received once your boxes arrive.</p>
+    </div>` : ''}
+
+    ${hasBooth ? `
+    <div class="dv-section">
+      <div class="dv-section-title">Load-in, load-out and shipping${pendingTag('shipping')}</div>
+      <ul class="spv-list">
+        <li><b>Load-in:</b> Sunday, April 11, beginning at <b>1:00 PM</b>. Enter through the <b>gym entrance</b>; the <b>loading dock</b> is available for larger items.</li>
+        <li><b>Load-out:</b> please have your booth packed up and out by <b>2:00 PM on Wednesday, April 14</b>.</li>
+        <li><b>Shipping booth materials in advance?</b> We can store a limited number of items. Contact the conference coordinator first for when and how to ship.</li>
+      </ul>
+      <p class="sp-sub sp-sub-wrap">Shipping inserts or booth materials? Add the carrier, tracking number and expected arrival here so we can watch for it.</p>
+      <textarea class="spv-textarea" rows="3" onchange="portalUpdateShipping('${s.id}', this.value)" placeholder="e.g. UPS, tracking 1Z..., arriving 3/10, 2 boxes">${escapeHtml(portalStagedValue(s, 'shipping', logistics.shipping || ''))}</textarea>
+      <p class="sp-sub sp-sub-wrap">Your booth location and a floor map will be posted closer to April. The conference app also includes booth scanning, so you can capture contact info from everyone who stops by; setup instructions are coming in the spring.</p>
+    </div>` : ''}
+
     ${hotelInfoHtml}
 
     <div class="dv-section">
@@ -6047,33 +6281,6 @@ function renderSponsorPublicView() {
       <label class="spv-field">Contact Name${pendingTag('contactName')}<input type="text" value="${escapeHtml(portalStagedValue(s, 'contactName', s.contactName))}" onchange="portalUpdateContactField('${s.id}', 'contactName', this.value)"></label>
       <label class="spv-field">Contact Email${pendingTag('contactEmail')}<input type="email" value="${escapeHtml(portalStagedValue(s, 'contactEmail', s.contactEmail))}" onchange="portalUpdateContactField('${s.id}', 'contactEmail', this.value)"></label>
       <label class="spv-field">Contact Phone${pendingTag('contactPhone')}<input type="tel" value="${escapeHtml(portalStagedValue(s, 'contactPhone', s.contactPhone))}" onchange="portalUpdateContactField('${s.id}', 'contactPhone', this.value)"></label>
-    </div>
-
-    <div class="dv-section">
-      <div class="dv-section-title">Booth Staff Badge Names${pendingTag('badgeNames')}</div>
-      <p class="sp-sub sp-sub-wrap">Your sponsorship includes ${sponsorBadgeLimit(s)} badge${sponsorBadgeLimit(s) === 1 ? '' : 's'}. Add the name of everyone who’ll be staffing your booth.</p>
-      <div id="spv-badge-list">${badgeNamesHtml}</div>
-      ${badgeNames.length >= sponsorBadgeLimit(s)
-        ? `<p class="sp-sub sp-sub-wrap">You’ve used all ${sponsorBadgeLimit(s)} badges included with your sponsorship. If you need badges for additional attendees, please contact the conference coordinator to discuss.</p>`
-        : `<button class="sp-add-btn" onclick="portalAddBadgeName('${s.id}')">+ Add Badge Name</button>`}
-    </div>
-
-    <div class="dv-section">
-      <div class="dv-section-title">Booth Setup${pendingTag('power')}</div>
-      <label class="sp-check"><input type="checkbox" ${portalStagedValue(s, 'power', !!logistics.power) ? 'checked' : ''} onchange="portalUpdatePower('${s.id}', this.checked)"> ⚡ We’ll need power/electrical at our booth</label>
-    </div>
-
-    <div class="dv-section">
-      <div class="dv-section-title">Shipping${pendingTag('shipping')}</div>
-      <p class="sp-sub sp-sub-wrap">If you’re shipping materials ahead of the conference, let us know here — carrier, tracking number, expected arrival, anything that helps us watch for it.</p>
-      <textarea class="spv-textarea" rows="3" onchange="portalUpdateShipping('${s.id}', this.value)" placeholder="e.g. Shipping via UPS, arriving 3/2, 2 boxes">${escapeHtml(portalStagedValue(s, 'shipping', logistics.shipping || ''))}</textarea>
-    </div>
-
-    <div class="dv-section">
-      <div class="dv-section-title">Materials</div>
-      <p class="sp-sub sp-sub-wrap">Booth ad and display graphic specs (exact dimensions, load-in time, etc.) will be confirmed closer to the conference — we’ll follow up with those details. Upload whenever you’re ready.</p>
-      ${fileBlock('boothAdFile', 'Booth Ad', 'dimensions TBD')}
-      ${fileBlock('displayGraphicFile', 'Display Graphic', 'dimensions TBD')}
     </div>
 
     <div class="dv-section">
@@ -6085,7 +6292,7 @@ function renderSponsorPublicView() {
       ${sponsorPortalJustCompleted ? `
         <div class="spv-done-banner">✓ Marked complete on ${escapeHtml(new Date(s.data.publicPortalCompletedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}. You can still come back and make changes anytime — just click below again when you’re done.</div>
       ` : ''}
-      <p class="sp-sub sp-sub-wrap">Every field above is saved as a suggested update — our team reviews and approves it before it's official. Click below when you're finished so they know it's ready to look at.</p>
+      <p class="sp-sub sp-sub-wrap">Everything you enter saves as you go, and our team reviews it before it's final. Click below when you've added what you have, so we know to take a look.</p>
       <button class="qa-modal-done spv-done-btn" onclick="markSponsorPortalComplete('${s.id}')">✓ I'm Done — Ready for Review</button>
     </div>
   `;
@@ -14896,6 +15103,17 @@ function sponsorDetailHTML(s) {
               </div>` : `
               <div class="sp-add-row"><input type="file" id="sp-displayGraphicFile-input-${s.id}" style="flex:1;"><button class="sp-mini-btn" onclick="uploadSponsorDisplayGraphic('${s.id}')">Upload</button></div>`}
           </div>
+          <div class="sp-field" style="grid-column:1/-1;">
+            <label>Logo</label>
+            ${(s.data.materials || {}).logoFile ? `<div class="sk-file-row"><a href="${escapeHtml(s.data.materials.logoFile.url)}" target="_blank" rel="noopener">\u{1F4CE} ${escapeHtml(s.data.materials.logoFile.fileName)}</a><span class="sp-sub">${escapeHtml(s.data.materials.logoFile.uploadedAt || '')}</span></div>` : '<span class="sp-sub">Not yet — sponsors upload it in their portal.</span>'}
+          </div>
+          <div class="sp-field" style="grid-column:1/-1;">
+            <label>Conference app description</label>
+            <textarea rows="3" onchange="updateSponsorNested('${s.id}','appListing','description',this.value)" placeholder="Sponsors send this through their portal">${escapeHtml((s.data.appListing || {}).description || '')}</textarea>
+          </div>
+          <div class="sp-field"><label>App website link</label><input type="url" value="${escapeHtml((s.data.appListing || {}).website || '')}" onchange="updateSponsorNested('${s.id}','appListing','website',this.value)" placeholder="Blank = registration website"></div>
+          <div class="sp-field"><label>3-minute video link</label><input type="url" value="${escapeHtml((s.data.materials || {}).videoLink || '')}" onchange="updateSponsorNested('${s.id}','materials','videoLink',this.value)"></div>
+          <div class="sp-field" style="grid-column:1/-1;"><label>Giveaway prize</label><input type="text" value="${escapeHtml((s.data.materials || {}).giveawayDetails || '')}" onchange="updateSponsorNested('${s.id}','materials','giveawayDetails',this.value)"></div>
           <div class="sp-check" style="grid-column:1/-1;"><input id="sp-handout-${s.id}" type="checkbox" ${(s.data.materials || {}).welcomeBagHandoutReceived ? 'checked' : ''} onchange="updateSponsorNested('${s.id}','materials','welcomeBagHandoutReceived',this.checked)"><label for="sp-handout-${s.id}"> Welcome bag handout received (mailed in)</label></div>
           </div>
         </fieldset>
@@ -15035,8 +15253,15 @@ const SPONSOR_PENDING_FIELD_MAP = {
   badgeNames: { label: 'Booth Staff Badge Names', apply: (s, v) => { s.data.logistics.badgeNames = v; } },
   publicNotes: { label: 'Notes for the Conference Team', apply: (s, v) => { s.data.publicNotes = v; } },
   boothAdFile: { label: 'Booth Ad', apply: (s, v) => { if (!s.data.materials) s.data.materials = {}; s.data.materials.boothAdFile = v; } },
-  displayGraphicFile: { label: 'Display Graphic', apply: (s, v) => { if (!s.data.materials) s.data.materials = {}; s.data.materials.displayGraphicFile = v; } }
+  displayGraphicFile: { label: 'Display Graphic', apply: (s, v) => { if (!s.data.materials) s.data.materials = {}; s.data.materials.displayGraphicFile = v; } },
+  logoFile: { label: 'Logo', apply: (s, v) => { if (!s.data.materials) s.data.materials = {}; s.data.materials.logoFile = v; } },
+  videoLink: { label: '3-Minute Video Link', apply: (s, v) => { if (!s.data.materials) s.data.materials = {}; s.data.materials.videoLink = v; } },
+  giveawayDetails: { label: 'Giveaway Prize', apply: (s, v) => { if (!s.data.materials) s.data.materials = {}; s.data.materials.giveawayDetails = v; } },
+  appDescription: { label: 'Conference App Description', apply: (s, v) => { if (!s.data.appListing) s.data.appListing = {}; s.data.appListing.description = v; } },
+  appWebsite: { label: 'Conference App Website Link', apply: (s, v) => { if (!s.data.appListing) s.data.appListing = {}; s.data.appListing.website = v; } }
 };
+// Portal fields that are uploaded files (stored in SPONSOR_MATERIALS_BUCKET).
+const SPONSOR_FILE_KEYS = ['boothAdFile', 'displayGraphicFile', 'logoFile'];
 function sponsorLiveFieldValue(s, key) {
   switch (key) {
     case 'contactName': return s.contactName;
@@ -15048,6 +15273,11 @@ function sponsorLiveFieldValue(s, key) {
     case 'publicNotes': return s.data.publicNotes || '';
     case 'boothAdFile': return (s.data.materials || {}).boothAdFile || null;
     case 'displayGraphicFile': return (s.data.materials || {}).displayGraphicFile || null;
+    case 'logoFile': return (s.data.materials || {}).logoFile || null;
+    case 'videoLink': return (s.data.materials || {}).videoLink || '';
+    case 'giveawayDetails': return (s.data.materials || {}).giveawayDetails || '';
+    case 'appDescription': return (s.data.appListing || {}).description || '';
+    case 'appWebsite': return (s.data.appListing || {}).website || '';
     default: return undefined;
   }
 }
@@ -15080,7 +15310,7 @@ function formatSponsorPendingValue(key, value) {
     const names = (value || []).filter(n => n && n.trim());
     return names.length ? names.join(', ') : '(none)';
   }
-  if (key === 'boothAdFile' || key === 'displayGraphicFile') {
+  if (SPONSOR_FILE_KEYS.includes(key)) {
     return value ? value.fileName : '(none)';
   }
   return value ? value : '(blank)';
@@ -15094,7 +15324,7 @@ function approveSponsorPendingChange(id, key) {
   const pending = s.data.pendingChanges && s.data.pendingChanges[key];
   const map = SPONSOR_PENDING_FIELD_MAP[key];
   if (!pending || !map) return;
-  if ((key === 'boothAdFile' || key === 'displayGraphicFile') && pending.old && pending.old.filePath && (!pending.new || pending.new.filePath !== pending.old.filePath) && sbClient) {
+  if (SPONSOR_FILE_KEYS.includes(key) && pending.old && pending.old.filePath && (!pending.new || pending.new.filePath !== pending.old.filePath) && sbClient) {
     sbClient.storage.from(SPONSOR_MATERIALS_BUCKET).remove([pending.old.filePath]).then(({ error }) => { if (error) reportWriteError('sponsor-file-cleanup:' + id + ':' + key, 'Couldn’t remove the old file for ' + (s.org || 'this sponsor') + ' from storage — it may be orphaned.', error); });
   }
   map.apply(s, pending.new);
@@ -15110,7 +15340,7 @@ function rejectSponsorPendingChange(id, key) {
   const pending = s.data.pendingChanges && s.data.pendingChanges[key];
   const map = SPONSOR_PENDING_FIELD_MAP[key];
   if (!pending) return;
-  if ((key === 'boothAdFile' || key === 'displayGraphicFile') && pending.new && pending.new.filePath && (!pending.old || pending.old.filePath !== pending.new.filePath) && sbClient) {
+  if (SPONSOR_FILE_KEYS.includes(key) && pending.new && pending.new.filePath && (!pending.old || pending.old.filePath !== pending.new.filePath) && sbClient) {
     sbClient.storage.from(SPONSOR_MATERIALS_BUCKET).remove([pending.new.filePath]).then(({ error }) => { if (error) reportWriteError('sponsor-file-cleanup:' + id + ':' + key, 'Couldn’t remove the rejected file for ' + (s.org || 'this sponsor') + ' from storage — it may be orphaned.', error); });
   }
   delete s.data.pendingChanges[key];
@@ -15152,6 +15382,7 @@ function portalUpdateContactField(id, field, value) { stageSponsorChange(id, fie
 function portalUpdateShipping(id, value) { stageSponsorChange(id, 'shipping', value); }
 function portalUpdatePower(id, value) { stageSponsorChange(id, 'power', value); }
 function portalUpdateNotes(id, value) { stageSponsorChange(id, 'publicNotes', value); }
+function portalUpdateAppField(id, key, value) { stageSponsorChange(id, key, (value || '').trim()); }
 function portalWorkingBadgeNames(s) { return portalStagedValue(s, 'badgeNames', s.data.logistics.badgeNames || []).slice(); }
 function portalAddBadgeName(id) {
   const s = resolveSponsorForEdit(id); if (!s) return;
@@ -15806,6 +16037,18 @@ function sponsorNeeds(s) {
     if (limit > 0) items.push({ key: 'badges', label: 'Badge names (' + names.length + ' of ' + limit + ')', hint: 'Catered lunches are covered for badged staff', source: 'booth', sourceLabel: 'Booth', mode: 'auto', done: names.length >= limit });
     items.push({ key: 'loadIn', label: 'Load-in day & time', hint: logi.loadInTime || 'Enter under Program & Logistics', source: 'booth', sourceLabel: 'Booth', mode: 'auto', done: !!logi.loadInTime });
   }
+  // Every sponsor gets a conference app listing; the description comes in through their portal.
+  if (pkgKey || s.linkedBoothId) {
+    const desc = (d.appListing || {}).description;
+    items.push({ key: 'appListing', label: 'Description for the conference app', hint: desc ? 'On file' : 'Sent through their portal', source: 'booth', sourceLabel: 'App', mode: 'auto', done: !!desc });
+  }
+  // Items a sponsor can send through their portal count as received once approved onto the
+  // record; staff can still tick them off by hand for anything that came in another way.
+  items.forEach(i => {
+    if ((i.key === 'website' || /^Logo for/.test(i.label)) && mats.logoFile) i.done = true;
+    if (i.key === 'addon-3-minute-video-spot' && mats.videoLink) i.done = true;
+    if (i.key === 'addon-giveaway-during-main-session' && mats.giveawayDetails) i.done = true;
+  });
   return items;
 }
 function sponsorNeedsOutstanding(s) { return sponsorNeeds(s).filter(i => !i.done); }
