@@ -6271,14 +6271,12 @@ function renderSponsorPublicView() {
 
     ${hasBooth ? `
     <div class="dv-section">
-      <div class="dv-section-title">Load-in, load-out and shipping${pendingTag('shipping')}</div>
+      <div class="dv-section-title">Load-in and load-out</div>
       <ul class="spv-list">
         <li><b>Load-in:</b> Sunday, April 11, beginning at <b>1:00 PM</b>. Enter through the <b>gym entrance</b>; the <b>loading dock</b> is available for larger items.</li>
         <li><b>Load-out:</b> please have your booth packed up and out by <b>2:00 PM on Wednesday, April 14</b>.</li>
-        <li><b>Shipping booth materials in advance?</b> We can store a limited number of items. Contact the conference coordinator first for when and how to ship.</li>
+        <li><b>Need to ship booth materials in advance?</b> Please contact the conference coordinator first. We can store a limited number of items.</li>
       </ul>
-      <p class="sp-sub sp-sub-wrap">Shipping booth materials ahead of time? Once we've arranged it, add the carrier, tracking number and expected arrival here so we can watch for it.</p>
-      <textarea class="spv-textarea" rows="3" onchange="portalUpdateShipping('${s.id}', this.value)" placeholder="e.g. UPS, tracking 1Z..., arriving 3/10, 2 boxes">${escapeHtml(portalStagedValue(s, 'shipping', logistics.shipping || ''))}</textarea>
       <p class="sp-sub sp-sub-wrap">Your booth location and a floor map will be posted closer to April. The conference app also includes booth scanning, so you can capture contact info from everyone who stops by; setup instructions are coming in the spring.</p>
     </div>` : ''}
 
