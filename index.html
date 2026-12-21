@@ -1021,6 +1021,22 @@ table.sp-table tbody tr.sp-row:hover { background: var(--teal-pale); }
 .sn-card-head:hover .sn-card-org { color: var(--teal); }
 .sn-card-org { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
 .sn-card-meta { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.as-specs { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 12px; }
+.as-specs > div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 12.5px; background: var(--panel); }
+.as-specs b { display: block; font-size: 13px; }
+.as-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.as-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; padding: 8px; border-bottom: 2px solid var(--line); }
+.as-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.as-table .as-c { text-align: center; }
+.as-dim { color: var(--ink-soft); opacity: .5; }
+.as-org { font-weight: 600; color: var(--ink); text-decoration: none; }
+.as-org:hover { text-decoration: underline; }
+.as-ad + .as-ad { margin-top: 4px; }
+.as-full { color: #1a5fb4; } .as-half { color: #b5651d; }
+.as-pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+.as-in { background: #e3f4ea; color: #2E7D4F; } .as-rev { background: #fff4d6; color: #8a6100; }
+.as-status { margin-top: 2px; } .as-link { font-size: 12px; word-break: break-all; } .as-out { background: #fdecea; color: #b3261e; }
+@media print { body.as-printing * { visibility: hidden; } body.as-printing #sp-adsizes-board, body.as-printing #sp-adsizes-board * { visibility: visible; } body.as-printing #sp-adsizes-board { position: absolute; left: 0; top: 0; width: 100%; } body.as-printing #sp-adsizes-board select, body.as-printing #sp-adsizes-board button { display: none; } }
 .sn-empty { padding: 40px 20px; text-align: center; color: var(--ink-soft); background: var(--panel); border: 1px dashed var(--line); border-radius: 10px; }
 .sp-row-needs-flag { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 700; color: #8B5E13; background: var(--gold-pale); padding: 1px 6px; border-radius: 10px; white-space: nowrap; }
 .sk-always-visible { padding: 4px 22px 4px; border-top: 2px solid var(--gold); margin-top: 4px; }
@@ -2966,10 +2982,12 @@ var sbClient = (SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey && window.supabas
           <option value="status-desc">Tracker Status (Z–A)</option>
         </select>
         <button class="sp-add-btn" id="sp-needs-toggle" style="background:var(--gold-pale); color:var(--ink); border:1px solid var(--line);" onclick="setSponsorNeedsMode(!sponsorNeedsMode)" title="Everything you still need from each sponsor, from their package and add-ons">What We Need</button>
+        <button class="sp-add-btn" id="sp-adsizes-toggle" style="background:var(--gold-pale); color:var(--ink); border:1px solid var(--line);" onclick="setSponsorAdSizesMode(!sponsorAdSizesMode)" title="Every sponsor's booklet ad size, screen graphic, video and bag insert, live from their package and add-ons">Ad Sizes</button>
         <button class="sp-add-btn" onclick="addSponsor()">+ Add sponsor</button>
         <button class="sp-add-btn" style="background:var(--panel); color:var(--ink); border:1px solid var(--line);" onclick="openExportSortModal('sponsors')">Export CSV</button>
       </div>
       <div id="sp-needs-board" style="display:none;"></div>
+      <div id="sp-adsizes-board" style="display:none;"></div>
       <div id="sp-list-sections">
       <div class="sk-section-title clickable" data-section-toggle="sp-active" onclick="toggleSidebarSection('sp-active')">
         Active <span class="sk-section-count" id="sp-active-count"></span><span class="sp-chevron">▸</span>
@@ -14649,6 +14667,7 @@ function renderInactiveSponsorRows() {
 
 function renderSponsorRows(dirtyId) {
   if (sponsorNeedsMode) renderSponsorNeedsBoard();
+  if (sponsorAdSizesMode) renderSponsorAdSizesBoard();
   const tbody = document.getElementById('sp-rows');
   const todayStr = new Date().toISOString().slice(0, 10);
   renderInactiveSponsorRows();
@@ -16143,11 +16162,13 @@ let sponsorNeedsShowDone = false;
 let sponsorNeedsItemFilter = '';
 function setSponsorNeedsMode(on) {
   sponsorNeedsMode = !!on;
+  if (sponsorNeedsMode && sponsorAdSizesMode) setSponsorAdSizesMode(false);
   document.getElementById('sp-needs-board').style.display = sponsorNeedsMode ? '' : 'none';
   document.getElementById('sp-list-sections').style.display = sponsorNeedsMode ? 'none' : '';
   const btn = document.getElementById('sp-needs-toggle');
   if (btn) btn.innerHTML = sponsorNeedsMode ? '← Back to list' : 'What We Need';
   if (sponsorNeedsMode) renderSponsorNeedsBoard();
+  if (sponsorAdSizesMode) renderSponsorAdSizesBoard();
 }
 function setSponsorNeedsShowDone(on) { sponsorNeedsShowDone = !!on; renderSponsorNeedsBoard(); }
 function setSponsorNeedsItemFilter(v) { sponsorNeedsItemFilter = v; renderSponsorNeedsBoard(); }
@@ -16218,6 +16239,103 @@ function renderSponsorNeedsBoard() {
       </div>`).join('')}</div>`
       : `<div class="sn-empty">${list.length ? (sponsorNeedsItemFilter ? 'Nobody still owes that item.' : 'Nothing outstanding — every active sponsor has sent everything their package and add-ons call for.') : 'No active sponsors this year yet (Registered, Committed or In-Kind).'}</div>`}
   `;
+}
+
+
+// ---- Ad Sizes: every active sponsor's booklet ad size and creative, live ----
+// Same source as "What We Need" (sponsorNeeds), so a package or add-on change shows up here at once.
+const AD_SIZE_SPECS = {
+  full: { name: 'Full page', trim: '8″ × 8″', file: '8.25″ × 8.25″' },
+  half: { name: 'Half page', trim: '8″ × 4″', file: '8.25″ × 4.25″' }
+};
+let sponsorAdSizesMode = false;
+let sponsorAdSizesFilter = '';
+function setSponsorAdSizesMode(on) {
+  sponsorAdSizesMode = !!on;
+  if (sponsorAdSizesMode && sponsorNeedsMode) setSponsorNeedsMode(false);
+  document.getElementById('sp-adsizes-board').style.display = sponsorAdSizesMode ? '' : 'none';
+  document.getElementById('sp-list-sections').style.display = (sponsorAdSizesMode || sponsorNeedsMode) ? 'none' : '';
+  const btn = document.getElementById('sp-adsizes-toggle');
+  if (btn) btn.innerHTML = sponsorAdSizesMode ? '← Back to list' : 'Ad Sizes';
+  if (sponsorAdSizesMode) renderSponsorAdSizesBoard();
+}
+function sponsorAdSizesFile(s, kind) {
+  const live = ((s.data || {}).materials || {})[kind];
+  if (live && live.url) return { file: live, state: 'in' };
+  const p = ((s.data || {}).pendingChanges || {})[kind];
+  if (p && p.new && p.new.url) return { file: p.new, state: 'review' };
+  return null;
+}
+function sponsorAdSizesStatus(f, done) {
+  if (f) {
+    const name = f.file.isExternalLink ? 'Open link' : (f.file.fileName || 'Open file');
+    return `<span class="as-pill ${f.state === 'in' ? 'as-in' : 'as-rev'}">${f.state === 'in' ? 'Received' : 'In review'}</span> <a class="as-link" href="${escapeHtml(f.file.url)}" target="_blank" rel="noopener" title="${escapeHtml(f.file.isExternalLink ? f.file.url : (f.file.fileName || ''))}">${escapeHtml(name)} ↗</a>`;
+  }
+  return `<span class="as-pill ${done ? 'as-in' : 'as-out'}">${done ? 'Received' : 'Not received'}</span>`;
+}
+function setSponsorAdSizesFilter(v) { sponsorAdSizesFilter = v; renderSponsorAdSizesBoard(); }
+function openSponsorFromAdSizes(id) { setSponsorAdSizesMode(false); openSponsorFromNeeds(id); }
+function sponsorAdSizesRow(s) {
+  const items = sponsorNeeds(s);
+  const ads = items.filter(i => sponsorNeedGroup(i) === 'Booklet ad')
+    .map(i => ({ size: /half-page/i.test(i.label) ? 'half' : 'full', done: i.done, extra: /^Additional/.test(i.label), addon: i.source === 'addon', file: i.key === 'boothAd' ? sponsorAdSizesFile(s, 'boothAdFile') : null }));
+  const pick = pred => items.find(pred) || null;
+  return {
+    s, ads,
+    graphic: pick(i => i.key === 'displayGraphic'),
+    video: pick(i => i.key === 'addon-3-minute-video-spot'),
+    insert: pick(i => sponsorNeedGroup(i) === 'Welcome bag handout / insert'),
+    sortKey: ads.some(a => a.size === 'full') ? 0 : ads.length ? 1 : 2
+  };
+}
+function renderSponsorAdSizesBoard() {
+  const root = document.getElementById('sp-adsizes-board');
+  if (!root || !sponsorAdSizesMode) return;
+  const search = (sponsorSearch || '').toLowerCase();
+  const all = sponsors.filter(isActiveThisYear)
+    .filter(s => !search || sponsorSearchHaystack(s).includes(search))
+    .map(sponsorAdSizesRow)
+    .sort((a, b) => a.sortKey - b.sortKey || a.s.org.localeCompare(b.s.org));
+  const count = sz => all.reduce((n, r) => n + r.ads.filter(a => a.size === sz).length, 0);
+  const received = sz => all.reduce((n, r) => n + r.ads.filter(a => a.size === sz && (a.done || a.file)).length, 0);
+  const noAd = all.filter(r => !r.ads.length).length;
+  const rows = all.filter(r => {
+    if (sponsorAdSizesFilter === 'full') return r.ads.some(a => a.size === 'full');
+    if (sponsorAdSizesFilter === 'half') return r.ads.some(a => a.size === 'half');
+    if (sponsorAdSizesFilter === 'none') return !r.ads.length;
+    if (sponsorAdSizesFilter === 'missing') return r.ads.some(a => !a.done && !a.file);
+    if (sponsorAdSizesFilter === 'received') return r.ads.length && r.ads.every(a => a.done || a.file);
+    return true;
+  });
+  const cell = (i, f) => !i ? '<td class="as-c as-dim">—</td>'
+    : `<td class="as-c">${sponsorAdSizesStatus(f, i.done)}</td>`;
+  const adCell = r => r.ads.length ? r.ads.map(a => {
+    const sp = AD_SIZE_SPECS[a.size];
+    return `<div class="as-ad"><b class="as-${a.size}">${sp.name}${a.extra ? ' (additional)' : ''}</b> <span class="sp-sub">${sp.trim} · file ${sp.file}${a.addon ? ' · add-on' : ''}</span> <div class="as-status">${sponsorAdSizesStatus(a.file, a.done)}</div></div>`;
+  }).join('') : '<span class="sp-sub">No booklet ad</span>';
+  const pkgName = s => s.package ? escapeHtml(getPkg(s.package).label) : 'No package';
+  root.innerHTML = `
+    <div class="sn-board-head">
+      <div><b>${count('full')}</b> full page (${received('full')} in) · <b>${count('half')}</b> half page (${received('half')} in) · ${noAd} with no ad · ${all.length} active sponsors</div>
+      <select class="sp-sort-select" onchange="setSponsorAdSizesFilter(this.value)">
+        ${[['', 'Everyone'], ['full', 'Full page'], ['half', 'Half page'], ['missing', 'Ad not received yet'], ['received', 'Ad received'], ['none', 'No ad']].map(([v, l]) => `<option value="${v}" ${v === sponsorAdSizesFilter ? 'selected' : ''}>${l}</option>`).join('')}
+      </select>
+      <button class="sp-add-btn" style="background:var(--panel); color:var(--ink); border:1px solid var(--line);" onclick="document.body.classList.add('as-printing'); window.print(); document.body.classList.remove('as-printing');">Print</button>
+    </div>
+    <div class="as-specs">
+      <div><b>Full page</b>8″ × 8″ trim · file 8.25″ × 8.25″</div>
+      <div><b>Half page</b>8″ × 4″ trim · file 8.25″ × 4.25″</div>
+      <div><b>All print ads</b>0.125″ bleed · 0.25″ safe margin · 300 dpi · PDF or JPEG</div>
+      <div><b>Screen graphic</b>1920 × 1080 px · PNG or JPG</div>
+    </div>
+    <div class="sp-sub sp-sub-wrap" style="margin-bottom:10px;">Live from each sponsor's package plus any checked add-ons (Financials tab). <i>Received</i> links straight to the file; <i>In review</i> means they sent it through their portal and it's waiting for your approval. Click a sponsor's name to open their record.</div>
+    <div class="sp-table-wrap"><table class="as-table">
+      <thead><tr><th>Sponsor</th><th>Booklet ad</th><th class="as-c">Screen graphic</th><th class="as-c">3-min video</th><th class="as-c">Bag insert</th></tr></thead>
+      <tbody>${rows.map(r => `<tr>
+        <td><a href="#" class="as-org" onclick="event.preventDefault(); openSponsorFromAdSizes('${r.s.id}')">${escapeHtml(r.s.org)}</a><div class="sp-sub">${pkgName(r.s)}</div></td>
+        <td>${adCell(r)}</td>${cell(r.graphic, r.graphic ? sponsorAdSizesFile(r.s, 'displayGraphicFile') : null)}${cell(r.video, r.video && r.s.data.materials && r.s.data.materials.videoLink ? { file: { url: r.s.data.materials.videoLink, isExternalLink: true }, state: 'in' } : null)}${cell(r.insert)}
+      </tr>`).join('') || '<tr><td colspan="5" class="sp-sub">No sponsors match.</td></tr>'}</tbody>
+    </table></div>`;
 }
 
 // ==================== Sponsorship Guide Reference ====================
