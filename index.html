@@ -22301,22 +22301,6 @@ function soundCheckProblems(rows) {
         if (us != null && overlap(mine, [us, ue > us ? ue : us + 30])) add(r.sp.id, `${r.room} is in use: ${u.label} (${friendlyTime(u.start)} – ${friendlyTime(u.end)})`);
       });
     }
-    // Any breakout or meeting on the main schedule at the same time, wherever it is -- the sound
-    // carries, and the production team is covering it. Meals, breaks, exhibits and the planned
-    // "Sound Checks" block don't count.
-    const seenSlot = new Set();
-    scheduleSlots.forEach(sl => {
-      if (sl.date !== r.date || !sl.start) return;
-      const isMeeting = sl.kind === 'breakout' || sl.kind === 'panel' || sl.kind === 'business' || /breakout|meeting|session|rehearsal/i.test(sl.label || '');
-      if (!isMeeting || /sound ?check/i.test(sl.label || '')) return;
-      const key = sl.label + '|' + sl.start;
-      if (seenSlot.has(key)) return;
-      const ss = timeToMinutes(sl.start), se = sl.end ? timeToMinutes(sl.end) : ss + 30;
-      if (!overlap(mine, [ss, se > ss ? se : ss + 30])) return;
-      seenSlot.add(key);
-      const msg = `Conflicts with ${sl.label}${sl.room ? ' in ' + sl.room : ''} (${friendlyTime(sl.start)}${sl.end ? ' – ' + friendlyTime(sl.end) : ''})`;
-      if (!(out.get(r.sp.id) || []).some(m => m.indexOf(sl.label) >= 0)) add(r.sp.id, msg);
-    });
     artistScheduleEvents(r.sp).events.forEach(ev => {
       if (ev.date !== r.date || !ev.start) return;
       const es = timeToMinutes(ev.start), ee = ev.end ? timeToMinutes(ev.end) : es + 30;
