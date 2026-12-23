@@ -1037,6 +1037,14 @@ table.sp-table tbody tr.sp-row:hover { background: var(--teal-pale); }
 .as-in { background: #e3f4ea; color: #2E7D4F; } .as-rev { background: #fff4d6; color: #8a6100; }
 .as-status { margin-top: 2px; } .as-link { font-size: 12px; word-break: break-all; } .as-out { background: #fdecea; color: #b3261e; }
 @media print { body.as-printing * { visibility: hidden; } body.as-printing #sp-adsizes-board, body.as-printing #sp-adsizes-board * { visibility: visible; } body.as-printing #sp-adsizes-board { position: absolute; left: 0; top: 0; width: 100%; } body.as-printing #sp-adsizes-board select, body.as-printing #sp-adsizes-board button { display: none; } }
+.spv-payment { background: #F4F7F8; border: 1px solid #D7E3E7; border-radius: 10px; padding: 14px 16px; margin: 0 0 16px; font-size: 14px; }
+.spv-payment p { margin: 0 0 8px; }
+.spv-payment-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #57676B; margin-bottom: 6px; }
+.spv-payment-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 6px 0 10px; }
+.spv-payment-row .sp-add-btn { text-decoration: none; }
+.spv-for { display: inline-block; font-size: 11px; font-weight: 700; color: var(--navy, #24404A); background: #E9F1F3; border-radius: 10px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; letter-spacing: 0; text-transform: none; }
+.spv-package-row { margin-top: 4px; } .spv-package-row b { margin-right: 6px; }
+.sp-linked-portal { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .sn-empty { padding: 40px 20px; text-align: center; color: var(--ink-soft); background: var(--panel); border: 1px dashed var(--line); border-radius: 10px; }
 .sp-row-needs-flag { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 700; color: #8B5E13; background: var(--gold-pale); padding: 1px 6px; border-radius: 10px; white-space: nowrap; }
 .sk-always-visible { padding: 4px 22px 4px; border-top: 2px solid var(--gold); margin-top: 4px; }
@@ -6013,6 +6021,7 @@ function isSponsorViewMode() {
 }
 
 let sponsorPublicRecord = null;
+let sponsorPublicRecords = [];
 let sponsorPublicChannel = null;
 // Session-only -- true right after clicking "I'm Done" this visit, so the confirmation banner
 // shows once and doesn't greet a returning sponsor with a stale "you already told us" message
@@ -6039,27 +6048,31 @@ async function initSponsorPublicView() {
   try {
     await loadConferenceYears();
     await loadHotelInfoUrl();
-    const { data: row, error } = await sbClient.from(SPONSORS_TABLE).select('*').eq('data->>publicToken', token).maybeSingle();
+    // Every record sharing this token -- usually one; linked sponsorships of one organization share it.
+    const { data: rows, error } = await sbClient.from(SPONSORS_TABLE).select('*').eq('data->>publicToken', token);
     if (error) throw error;
-    if (!row) {
+    if (!rows || !rows.length) {
       bodyEl.innerHTML = '<div class="dv-loading">This link isn\u2019t active \u2014 please ask the conference coordinator for a fresh link.</div>';
       return;
     }
-    sponsorPublicRecord = rowToSponsor(row);
+    sponsorPublicRecords = rows.map(rowToSponsor);
     renderSponsorPublicView();
 
     // Stay live so edits made on this page (or by staff in the admin tracker) show up without
-    // a manual refresh -- filtered to this one row only, never the whole table.
-    sponsorPublicChannel = sbClient.channel('sponsor-portal-' + sponsorPublicRecord.id)
-      .on('postgres_changes', { event: '*', schema: 'public', table: SPONSORS_TABLE, filter: 'id=eq.' + sponsorPublicRecord.id }, (payload) => {
-        if (payload.eventType === 'DELETE') {
-          bodyEl.innerHTML = '<div class="dv-loading">This sponsor record is no longer available.</div>';
+    // a manual refresh -- filtered to these rows only, never the whole table.
+    sponsorPublicChannel = sponsorPublicRecords.map(rec => sbClient.channel('sponsor-portal-' + rec.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: SPONSORS_TABLE, filter: 'id=eq.' + rec.id }, (payload) => {
+        const updated = payload.eventType === 'DELETE' ? null : rowToSponsor(payload.new);
+        // A record that was deleted, unlinked or had its link revoked drops off this page.
+        sponsorPublicRecords = sponsorPublicRecords.filter(x => x.id !== rec.id);
+        if (updated && updated.data.publicToken === token) sponsorPublicRecords.push(updated);
+        if (!sponsorPublicRecords.length) {
+          bodyEl.innerHTML = '<div class="dv-loading">This link isn\u2019t active anymore \u2014 please ask the conference coordinator for a fresh link.</div>';
           return;
         }
-        sponsorPublicRecord = rowToSponsor(payload.new);
         renderSponsorPublicView();
       })
-      .subscribe();
+      .subscribe());
   } catch (err) {
     console.error('Sponsor portal load failed:', err);
     bodyEl.innerHTML = '<div class="dv-loading">Couldn\u2019t load your sponsor record \u2014 try refreshing.</div>';
@@ -6156,41 +6169,85 @@ function sponsorPortalTrackerHTML(s, items) {
       </a>`).join('')}</div>` : ''}`;
 }
 
-function renderSponsorPublicView() {
-  const s = sponsorPublicRecord;
-  if (!s) return;
-  document.getElementById('spv-org-name').textContent = s.org || 'Your Organization';
-
-  const pending = s.data.pendingChanges || {};
-  const pendingTag = key => pending[key] ? ' <span class="spv-pending-tag">In review</span>' : '';
-
-  const logistics = s.data.logistics || {};
-  const materials = s.data.materials || {};
-  const app = s.data.appListing || {};
-  const badgeNames = portalWorkingBadgeNames(s);
-  const items = sponsorPortalItems(s);
-  const has = key => items.some(i => i.key === key);
-  const itemFor = key => items.find(i => i.key === key);
-  const hasBooth = !s.data.noBoothNeeded;
+// Linked sponsorships: one organization with two (or more) sponsor records -- separate packages,
+// booths, invoices and boards -- managed through ONE portal. The link is simply a shared
+// publicToken, so every linked record answers the same URL. Things that belong to the
+// organization (logo, app listing, contact info, notes) are asked once; things that belong to
+// each sponsorship (ad, screen graphic, video, giveaway, booth reps) get their own block.
+const SPONSOR_SHARED_PORTAL_KEYS = ['logoFile', 'appDescription', 'appWebsite', 'contactName', 'contactEmail', 'contactPhone'];
+const SPV_PKG_RANK = { AA: 0, A: 1, B: 2, C: 3, D: 4, SPACE: 5 };
+function sponsorPortalSiblings(s) {
+  const tok = s && s.data && s.data.publicToken;
+  if (!tok) return [];
+  const pool = (typeof isSponsorViewMode === 'function' && isSponsorViewMode()) ? sponsorPublicRecords : sponsors;
+  return pool.filter(x => x.id !== s.id && x.data && x.data.publicToken === tok);
+}
+function spvSortRecords(recs) {
+  return recs.slice().sort((a, b) => (SPV_PKG_RANK[a.package] ?? 9) - (SPV_PKG_RANK[b.package] ?? 9) || String(a.id).localeCompare(String(b.id)));
+}
+function spvRecordTag(s) {
   const pkg = s.package ? getPkg(s.package) : null;
-  const adItem = itemFor('boothAd');
-  const adHalf = adItem && /^half/i.test(adItem.label);
-  const dueNote = key => { const i = itemFor(key); return i ? ` <span class="spv-due spv-due-${i.status}">${i.status === 'done' ? 'Received ✓' : i.shipped ? 'On its way' : i.status === 'review' ? 'In review' : i.status === 'overdue' ? 'Overdue' : 'Due ' + spvDateLabel(i.due)}</span>` : ''; };
+  return pkg ? pkg.label : (s.org || 'Sponsorship');
+}
+// One tracker list for every linked record: per-sponsorship items are tagged with their package;
+// shared items (logo, app description) appear once and count as in if any record has them; the
+// bag inserts merge into one line since they ship together.
+function sponsorPortalCombinedItems(recs) {
+  if (recs.length === 1) return sponsorPortalItems(recs[0]).map(i => ({ ...i, recId: recs[0].id }));
+  const rank = { done: 4, review: 3, todo: 2, soon: 1, overdue: 0 };
+  const worst = (a, b) => rank[a] <= rank[b] ? a : b;
+  const shared = {}, out = [];
+  let bags = null;
+  recs.forEach(s => {
+    sponsorPortalItems(s).forEach(i => {
+      if (i.key === 'website' || i.key === 'appListing') {
+        const prev = shared[i.key];
+        if (!prev || rank[i.status] > rank[prev.status]) shared[i.key] = { ...i, recId: recs[0].id };
+        return;
+      }
+      if (i.key === 'handout') {
+        if (!bags) bags = { ...i, recId: recs[0].id, count: 1, label: 'Welcome bag inserts delivered to the church' };
+        else { bags.count++; bags.status = worst(bags.status, i.status); bags.shipped = bags.shipped && i.shipped; }
+        return;
+      }
+      out.push({ ...i, recId: s.id, label: i.label + ' · ' + spvRecordTag(s), go: i.go + '-' + s.id });
+    });
+  });
+  Object.values(shared).forEach(i => out.push(i));
+  if (bags) { if (bags.count > 1) bags.label += ' (one for each sponsorship)'; out.push(bags); }
+  return out.sort((a, b) => a.due.localeCompare(b.due));
+}
 
-  const badgeNamesHtml = badgeNames.map((name, i) => `
-    <div class="spv-badge-row">
-      <input type="text" value="${escapeHtml(name)}" placeholder="First and last name" onchange="portalUpdateBadgeName('${s.id}', ${i}, this.value)">
-      <button class="sp-mini-btn" onclick="portalRemoveBadgeName('${s.id}', ${i})">Remove</button>
-    </div>
-  `).join('') || '<div class="sp-sub">No booth staff added yet.</div>';
+function renderSponsorPublicView() {
+  if (!sponsorPublicRecords.length) return;
+  const recs = spvSortRecords(sponsorPublicRecords);
+  const multi = recs.length > 1;
+  const s0 = recs[0];
+  sponsorPublicRecord = s0;
+  document.getElementById('spv-org-name').textContent = s0.org || 'Your Organization';
 
-  function fileBlock(kind, label, dims) {
+  const pendingTagFor = (s, key) => (s.data.pendingChanges || {})[key] ? ' <span class="spv-pending-tag">In review</span>' : '';
+  const specRows = rows => `<table class="spv-specs">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
+  const dueNoteFrom = i => i ? ` <span class="spv-due spv-due-${i.status}">${i.status === 'done' ? 'Received ✓' : i.shipped ? 'On its way' : i.status === 'review' ? 'In review' : i.status === 'overdue' ? 'Overdue' : 'Due ' + spvDateLabel(i.due)}</span>` : '';
+  const itemsById = {};
+  recs.forEach(s => { itemsById[s.id] = sponsorPortalItems(s); });
+  const itemFor = (s, key) => itemsById[s.id].find(i => i.key === key);
+  const has = (s, key) => !!itemFor(s, key);
+  const combined = sponsorPortalCombinedItems(recs);
+  const combinedFor = key => combined.find(i => i.key === key);
+  // Section ids: single record keeps the original ids; linked records get one per sponsorship.
+  const sid = (base, s) => multi ? base + '-' + s.id : base;
+  const forTag = s => multi ? ` <span class="spv-for">${escapeHtml(spvRecordTag(s))}</span>` : '';
+
+  function fileBlock(s, kind, label, dims) {
+    const pending = s.data.pendingChanges || {};
+    const materials = s.data.materials || {};
     const filePending = pending[kind];
     const file = filePending ? filePending.new : (materials[kind] || null);
     const isPendingRemoval = filePending && !filePending.new;
     return `
       <div class="spv-file-block">
-        <b>${escapeHtml(label)}</b>${dims ? ' <span class="sp-sub">(' + escapeHtml(dims) + ')</span>' : ''}${pendingTag(kind)}
+        <b>${escapeHtml(label)}</b>${dims ? ' <span class="sp-sub">(' + escapeHtml(dims) + ')</span>' : ''}${pendingTagFor(s, kind)}
         ${isPendingRemoval ? '<div class="sp-sub">Removal in review.</div>' : file ? `<div class="sp-sub">${filePending ? 'Submitted' : 'On file'}${file.isExternalLink ? ' (link)' : ''}: <a href="${escapeHtml(file.url)}" target="_blank" rel="noopener">${escapeHtml(file.isExternalLink ? file.url : file.fileName)}</a> on ${escapeHtml(file.uploadedAt || '')}</div><button class="sp-mini-btn" onclick="portalRemoveFile('${s.id}', '${kind}')">Remove</button>` : '<div class="sp-sub">Not sent yet.</div>'}
         <input type="file" id="sp-${kind}-input-${s.id}" style="margin-top:6px;">
         <button class="sp-add-btn" onclick="portalUploadFile('${s.id}', '${kind}')">Upload</button>
@@ -6203,28 +6260,14 @@ function renderSponsorPublicView() {
       </div>
     `;
   }
-  const specRows = rows => `<table class="spv-specs">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
 
-  const pendingCount = Object.keys(pending).length;
-  const hotelInfoHtml = hotelInfoUrl ? `
-    <div class="dv-section">
-      <div class="dv-section-title">Hotel Options</div>
-      <p class="sp-sub sp-sub-wrap">We've secured discounted hotel rates for conference speakers, artists, sponsors, and attendees — take a look and book whichever works best for you.</p>
-      <a class="sp-add-btn" href="${escapeHtml(hotelInfoUrl)}" target="_blank" rel="noopener" style="display:inline-block; text-decoration:none;">🏨 View Hotel Options</a>
-    </div>
-  ` : '';
-
-  document.getElementById('spv-body').innerHTML = `
-    <p class="sp-sub sp-sub-wrap" style="font-size:14px; margin:0 0 16px;">Thank you for partnering with us for SBCMC 2027! Everything we need from you before April is on this page. Send items whenever they're ready; the tracker updates as they come in.</p>
-    ${pkg ? `<div class="spv-package"><span>Your package</span><b>${escapeHtml(pkg.label)}</b>${hasBooth ? `<span>${pkg.widthFt}′ × ${pkg.depthFt}′ booth · 8-ft table and 2 chairs · ${sponsorBadgeLimit(s)} rep badges and catered lunches</span>` : ''}</div>` : ''}
-
-    ${sponsorPortalTrackerHTML(s, items)}
-    ${pendingCount > 0 ? `<div class="spv-pending-banner">Thanks! Our team will take a quick look at your update${pendingCount === 1 ? '' : 's'} shortly.</div>` : ''}
-
-    ${adItem ? `
-    <div class="dv-section" id="spv-ad">
-      <div class="dv-section-title">Program booklet ad${dueNote('boothAd')}</div>
-      <p class="sp-sub sp-sub-wrap">Your package includes a <b>${adHalf ? 'half-page' : 'full-page'} ad</b> in the conference booklet. Our designers start laying out the program in January, so the sooner the better.</p>
+  const adSection = s => {
+    const adItem = itemFor(s, 'boothAd'); if (!adItem) return '';
+    const adHalf = /^half/i.test(adItem.label);
+    return `
+    <div class="dv-section" id="${sid('spv-ad', s)}">
+      <div class="dv-section-title">Program booklet ad${forTag(s)}${dueNoteFrom(adItem)}</div>
+      <p class="sp-sub sp-sub-wrap">${multi ? 'This sponsorship includes' : 'Your package includes'} a <b>${adHalf ? 'half-page' : 'full-page'} ad</b> in the conference booklet. Our designers start laying out the program in January, so the sooner the better.</p>
       ${specRows([
         ['Final ad size', adHalf ? '<b>8″ wide × 4″ tall</b>' : '<b>8″ × 8″</b>'],
         ['Bleed', '0.125″ on all sides (file: <b>' + (adHalf ? '8.25″ × 4.25″' : '8.25″ × 8.25″') + '</b>)'],
@@ -6232,62 +6275,119 @@ function renderSponsorPublicView() {
         ['Resolution', '300 dpi minimum'],
         ['File format', 'High-resolution PDF or JPEG, full color. No crop or bleed marks needed.']
       ])}
-      ${fileBlock('boothAdFile', 'Booklet ad', '')}
-    </div>` : ''}
-
-    <div class="dv-section" id="spv-app">
-      <div class="dv-section-title">Your listing in the conference app${dueNote('appListing')}</div>
-      <p class="sp-sub sp-sub-wrap">Every exhibitor and sponsor gets a profile in the new SBCMC conference app, where attendees can browse exhibitors, find your booth and save you to come back to.</p>
-      <label class="spv-field">About your organization — a paragraph or two (roughly 75–150 words)${pendingTag('appDescription')}
-        <textarea class="spv-textarea" rows="6" onchange="portalUpdateAppField('${s.id}', 'appDescription', this.value)" placeholder="Who you are, how you serve churches, worship ministries, schools, etc., and what attendees will find at your booth.">${escapeHtml(portalStagedValue(s, 'appDescription', app.description || ''))}</textarea>
-      </label>
-      <label class="spv-field">Website link (optional) — where attendees can learn more${pendingTag('appWebsite')}<input type="url" value="${escapeHtml(portalStagedValue(s, 'appWebsite', app.website || ''))}" onchange="portalUpdateAppField('${s.id}', 'appWebsite', this.value)" placeholder="https://"></label>
-      ${fileBlock('logoFile', 'Logo' , 'vector or high-resolution PNG')}
-      <p class="sp-sub sp-sub-wrap">Your logo is used in the booklet, on the SBCMC website and in the app.${dueNote('website')}</p>
-    </div>
-
-    ${has('displayGraphic') ? `
-    <div class="dv-section" id="spv-graphic">
-      <div class="dv-section-title">Screen graphic${dueNote('displayGraphic')}</div>
+      ${fileBlock(s, 'boothAdFile', 'Booklet ad', '')}
+    </div>`;
+  };
+  const graphicSection = s => !has(s, 'displayGraphic') ? '' : `
+    <div class="dv-section" id="${sid('spv-graphic', s)}">
+      <div class="dv-section-title">Screen graphic${forTag(s)}${dueNoteFrom(itemFor(s, 'displayGraphic'))}</div>
       <p class="sp-sub sp-sub-wrap">Shown on the main screens and the TVs around campus. Keep text large and minimal, since it's seen from across the room.</p>
       ${specRows([['Size', '<b>1920 × 1080</b> (16:9), HD quality'], ['File format', 'PNG or JPG']])}
-      ${fileBlock('displayGraphicFile', 'Screen graphic', '1920 × 1080')}
-    </div>` : ''}
-
-    ${has('addon-3-minute-video-spot') ? `
-    <div class="dv-section" id="spv-video">
-      <div class="dv-section-title">3-minute video${dueNote('addon-3-minute-video-spot')}</div>
+      ${fileBlock(s, 'displayGraphicFile', 'Screen graphic', '1920 × 1080')}
+    </div>`;
+  const videoSection = s => !has(s, 'addon-3-minute-video-spot') ? '' : `
+    <div class="dv-section" id="${sid('spv-video', s)}">
+      <div class="dv-section-title">3-minute video${forTag(s)}${dueNoteFrom(itemFor(s, 'addon-3-minute-video-spot'))}</div>
       <p class="sp-sub sp-sub-wrap">Shown before a main session. Our tech team reviews and approves each video and tests it on our screens before April. Please send an <b>MP4, 1920×1080 (16:9), 3 minutes or less</b>, as a download link (Dropbox, Google Drive, or similar).</p>
-      <label class="spv-field">Video download link${pendingTag('videoLink')}<input type="url" value="${escapeHtml(portalStagedValue(s, 'videoLink', materials.videoLink || ''))}" onchange="portalUpdateAppField('${s.id}', 'videoLink', this.value)" placeholder="https://"></label>
-    </div>` : ''}
-
-    ${has('addon-giveaway-during-main-session') ? `
-    <div class="dv-section" id="spv-giveaway">
-      <div class="dv-section-title">Main session giveaway${dueNote('addon-giveaway-during-main-session')}</div>
-      <label class="spv-field">What's the prize, and how many?${pendingTag('giveawayDetails')}<textarea class="spv-textarea" rows="2" onchange="portalUpdateAppField('${s.id}', 'giveawayDetails', this.value)">${escapeHtml(portalStagedValue(s, 'giveawayDetails', materials.giveawayDetails || ''))}</textarea></label>
-    </div>` : ''}
-
-    ${hasBooth ? `
-    <div class="dv-section" id="spv-badges">
-      <div class="dv-section-title">Booth representatives${pendingTag('badgeNames')}${dueNote('badges')}</div>
-      <p class="sp-sub sp-sub-wrap">Your sponsorship includes ${sponsorBadgeLimit(s)} badge${sponsorBadgeLimit(s) === 1 ? '' : 's'} and catered lunches on Monday and Tuesday. Add the first and last name of everyone staffing your booth, so their badges are printed and waiting.</p>
-      <div id="spv-badge-list">${badgeNamesHtml}</div>
-      ${badgeNames.length >= sponsorBadgeLimit(s)
-        ? `<p class="sp-sub sp-sub-wrap">You’ve used all ${sponsorBadgeLimit(s)} badges included with your sponsorship. If you need badges for additional attendees, please contact the conference coordinator to discuss.</p>`
+      <label class="spv-field">Video download link${pendingTagFor(s, 'videoLink')}<input type="url" value="${escapeHtml(portalStagedValue(s, 'videoLink', (s.data.materials || {}).videoLink || ''))}" onchange="portalUpdateAppField('${s.id}', 'videoLink', this.value)" placeholder="https://"></label>
+    </div>`;
+  const giveawaySection = s => !has(s, 'addon-giveaway-during-main-session') ? '' : `
+    <div class="dv-section" id="${sid('spv-giveaway', s)}">
+      <div class="dv-section-title">Main session giveaway${forTag(s)}${dueNoteFrom(itemFor(s, 'addon-giveaway-during-main-session'))}</div>
+      <label class="spv-field">What's the prize, and how many?${pendingTagFor(s, 'giveawayDetails')}<textarea class="spv-textarea" rows="2" onchange="portalUpdateAppField('${s.id}', 'giveawayDetails', this.value)">${escapeHtml(portalStagedValue(s, 'giveawayDetails', (s.data.materials || {}).giveawayDetails || ''))}</textarea></label>
+    </div>`;
+  const badgesSection = s => {
+    if (s.data.noBoothNeeded) return '';
+    const logistics = s.data.logistics || {};
+    const badgeNames = portalWorkingBadgeNames(s);
+    const limit = sponsorBadgeLimit(s);
+    const list = badgeNames.map((name, i) => `
+      <div class="spv-badge-row">
+        <input type="text" value="${escapeHtml(name)}" placeholder="First and last name" onchange="portalUpdateBadgeName('${s.id}', ${i}, this.value)">
+        <button class="sp-mini-btn" onclick="portalRemoveBadgeName('${s.id}', ${i})">Remove</button>
+      </div>`).join('') || '<div class="sp-sub">No booth staff added yet.</div>';
+    return `
+    <div class="dv-section" id="${sid('spv-badges', s)}">
+      <div class="dv-section-title">Booth representatives${forTag(s)}${pendingTagFor(s, 'badgeNames')}${dueNoteFrom(itemFor(s, 'badges'))}</div>
+      <p class="sp-sub sp-sub-wrap">${multi ? 'This sponsorship includes' : 'Your sponsorship includes'} ${limit} badge${limit === 1 ? '' : 's'} and catered lunches on Monday and Tuesday. Add the first and last name of everyone staffing ${multi ? 'this' : 'your'} booth, so their badges are printed and waiting.</p>
+      <div id="${sid('spv-badge-list', s)}">${list}</div>
+      ${badgeNames.length >= limit
+        ? `<p class="sp-sub sp-sub-wrap">You’ve used all ${limit} badges included with ${multi ? 'this' : 'your'} sponsorship. If you need badges for additional attendees, please contact the conference coordinator to discuss.</p>`
         : `<button class="sp-add-btn" onclick="portalAddBadgeName('${s.id}')">+ Add Badge Name</button>`}
-      <label class="sp-check" style="margin-top:14px;"><input type="checkbox" ${portalStagedValue(s, 'power', !!logistics.power) ? 'checked' : ''} onchange="portalUpdatePower('${s.id}', this.checked)"> ⚡ We’ll need a power strip at our booth (limited number available)${pendingTag('power')}</label>
-    </div>` : ''}
+      <label class="sp-check" style="margin-top:14px;"><input type="checkbox" ${portalStagedValue(s, 'power', !!logistics.power) ? 'checked' : ''} onchange="portalUpdatePower('${s.id}', this.checked)"> ⚡ We’ll need a power strip at ${multi ? 'this' : 'our'} booth (limited number available)${pendingTagFor(s, 'power')}</label>
+    </div>`;
+  };
 
-    ${has('handout') ? `
+  const app = s0.data.appListing || {};
+  const bagRecs = recs.filter(s => has(s, 'handout'));
+  const anyBooth = recs.some(s => !s.data.noBoothNeeded);
+  const pendingCount = recs.reduce((n, s) => n + Object.keys(s.data.pendingChanges || {}).length, 0);
+  const hotelInfoHtml = hotelInfoUrl ? `
+    <div class="dv-section">
+      <div class="dv-section-title">Hotel Options</div>
+      <p class="sp-sub sp-sub-wrap">We've secured discounted hotel rates for conference speakers, artists, sponsors, and attendees — take a look and book whichever works best for you.</p>
+      <a class="sp-add-btn" href="${escapeHtml(hotelInfoUrl)}" target="_blank" rel="noopener" style="display:inline-block; text-decoration:none;">🏨 View Hotel Options</a>
+    </div>
+  ` : '';
+  const pkgLine = s => {
+    const pkg = s.package ? getPkg(s.package) : null; if (!pkg) return '';
+    return `<b>${escapeHtml(pkg.label)}</b>${!s.data.noBoothNeeded ? `<span>${pkg.widthFt}′ × ${pkg.depthFt}′ booth · 8-ft table and 2 chairs · ${sponsorBadgeLimit(s)} rep badges and catered lunches</span>` : ''}`;
+  };
+  const pkgBox = multi
+    ? `<div class="spv-package"><span>Your sponsorships (${recs.length})</span>${recs.map(s => `<div class="spv-package-row">${pkgLine(s)}</div>`).join('')}</div>`
+    : (s0.package ? `<div class="spv-package"><span>Your package</span>${pkgLine(s0)}</div>` : '');
+  // Payment reminder: calm and upfront, never styled as overdue. Shown for any sponsorship the
+  // tracker marks unpaid (or committed but not yet registered) with a balance still owed.
+  const SPV_PAY_BY = 'Monday, February 1';
+  const unpaid = recs.filter(s => (/not paid/i.test(s.trackerStatus || '') || s.trackerStatus === 'Committed, Not Registered') && sponsorOutstanding(s) > 0);
+  const money = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  const payLinkFor = s => sponsorInvoiceLineItems(s).length === 1 ? sponsorPaymentLink(s) : null;
+  const payBox = !unpaid.length ? '' : `
+    <div class="spv-payment">
+      <div class="spv-payment-title">Payment</div>
+      <p>Your sponsorship payment${unpaid.length > 1 ? 's are' : ' is'} still open. Please pay by <b>${SPV_PAY_BY}</b> so everything is settled well before the conference.</p>
+      ${unpaid.map(s => { const link = payLinkFor(s); return `<div class="spv-payment-row"><span>${multi ? escapeHtml(spvRecordTag(s)) + ': ' : ''}<b>${money(sponsorOutstanding(s))}</b> balance</span>${link ? `<a class="sp-add-btn" href="${escapeHtml(link)}" target="_blank" rel="noopener">Pay online</a>` : ''}</div>`; }).join('')}
+      <p class="sp-sub sp-sub-wrap">Prefer to pay by check, or need an invoice or W-9 for your records? Just reach out to the conference coordinator at sergiolcastillo7@gmail.com.</p>
+    </div>`;
+  const ids = recs.map(s => s.id);
+  const idsArg = "['" + ids.join("','") + "']";
+
+  document.getElementById('spv-body').innerHTML = `
+    <p class="sp-sub sp-sub-wrap" style="font-size:14px; margin:0 0 16px;">Thank you for partnering with us for SBCMC 2027! Everything we need from you before April is on this page${multi ? `, for all ${recs.length} of your sponsorships` : ''}. Send items whenever they're ready; the tracker updates as they come in.</p>
+    ${pkgBox}
+    ${payBox}
+
+    ${sponsorPortalTrackerHTML({ data: { noBoothNeeded: !anyBooth } }, combined)}
+    ${pendingCount > 0 ? `<div class="spv-pending-banner">Thanks! Our team will take a quick look at your update${pendingCount === 1 ? '' : 's'} shortly.</div>` : ''}
+
+    ${recs.map(adSection).join('')}
+
+    <div class="dv-section" id="spv-app">
+      <div class="dv-section-title">Your listing in the conference app${dueNoteFrom(combinedFor('appListing'))}</div>
+      <p class="sp-sub sp-sub-wrap">Every exhibitor and sponsor gets a profile in the new SBCMC conference app, where attendees can browse exhibitors, find your booth and save you to come back to.${multi ? ' You only need to send this once; it covers all of your sponsorships.' : ''}</p>
+      <label class="spv-field">About your organization — a paragraph or two (roughly 75–150 words)${pendingTagFor(s0, 'appDescription')}
+        <textarea class="spv-textarea" rows="6" onchange="portalUpdateAppField('${s0.id}', 'appDescription', this.value)" placeholder="Who you are, how you serve churches, worship ministries, schools, etc., and what attendees will find at your booth.">${escapeHtml(portalStagedValue(s0, 'appDescription', app.description || ''))}</textarea>
+      </label>
+      <label class="spv-field">Website link (optional) — where attendees can learn more${pendingTagFor(s0, 'appWebsite')}<input type="url" value="${escapeHtml(portalStagedValue(s0, 'appWebsite', app.website || ''))}" onchange="portalUpdateAppField('${s0.id}', 'appWebsite', this.value)" placeholder="https://"></label>
+      ${fileBlock(s0, 'logoFile', 'Logo', 'vector or high-resolution PNG')}
+      <p class="sp-sub sp-sub-wrap">Your logo is used in the booklet, on the SBCMC website and in the app.${dueNoteFrom(combinedFor('website'))}</p>
+    </div>
+
+    ${recs.map(graphicSection).join('')}
+    ${recs.map(videoSection).join('')}
+    ${recs.map(giveawaySection).join('')}
+    ${recs.map(badgesSection).join('')}
+
+    ${bagRecs.length ? `
     <div class="dv-section" id="spv-bags">
-      <div class="dv-section-title">Welcome bag inserts${dueNote('handout')}</div>
-      <p class="sp-sub sp-sub-wrap">Please have your inserts <b>delivered to the church by Monday, March 15</b>. We're planning for <b>1,100–1,200</b> bags. Label each box with your organization name and “Welcome Bag Inserts.”</p>
+      <div class="dv-section-title">Welcome bag inserts${dueNoteFrom(combinedFor('handout'))}</div>
+      <p class="sp-sub sp-sub-wrap">Please have your inserts <b>delivered to the church by Monday, March 15</b>. We're planning for <b>1,100–1,200</b> bags. Label each box with your organization name and “Welcome Bag Inserts.”${bagRecs.length > 1 ? ` Your ${bagRecs.length} sponsorships each include an insert, so we'll put ${bagRecs.length} pieces in every bag (two different pieces is great, or two of the same). Ship them together if you can.` : ''}</p>
       <div class="spv-address"><b>Attn: SBCMC</b><br>Hunter Street Baptist Church<br>2600 John Hawkins Parkway<br>Hoover, AL 35244</div>
-      <label class="spv-field">Tracking number — carrier and number, once your inserts ship${pendingTag('insertTracking')}<input type="text" value="${escapeHtml(portalStagedValue(s, 'insertTracking', materials.insertTracking || ''))}" onchange="portalUpdateAppField('${s.id}', 'insertTracking', this.value)" placeholder="e.g. UPS 1Z999AA10123456784"></label>
+      <label class="spv-field">Tracking number — carrier and number, once your inserts ship${pendingTagFor(bagRecs[0], 'insertTracking')}<input type="text" value="${escapeHtml(portalStagedValue(bagRecs[0], 'insertTracking', (bagRecs[0].data.materials || {}).insertTracking || ''))}" onchange="portalUpdateAllRecords(${"['" + bagRecs.map(s => s.id).join("','") + "']"}, 'insertTracking', this.value)" placeholder="e.g. UPS 1Z999AA10123456784"></label>
       <p class="sp-sub sp-sub-wrap">We'll mark this received once your boxes arrive.</p>
     </div>` : ''}
 
-    ${hasBooth ? `
+    ${anyBooth ? `
     <div class="dv-section">
       <div class="dv-section-title">Load-in and load-out</div>
       <ul class="spv-list">
@@ -6295,31 +6395,36 @@ function renderSponsorPublicView() {
         <li><b>Load-out:</b> please have your booth packed up and out by <b>2:00 PM on Wednesday, April 14</b>.</li>
         <li><b>Need to ship booth materials in advance?</b> Please contact the conference coordinator first. We can store a limited number of items.</li>
       </ul>
-      <p class="sp-sub sp-sub-wrap">Your booth location and a floor map will be posted closer to April. The conference app also includes booth scanning, so you can capture contact info from everyone who stops by; setup instructions are coming in the spring.</p>
+      <p class="sp-sub sp-sub-wrap">Your booth location${multi ? 's' : ''} and a floor map will be posted closer to April. The conference app also includes booth scanning, so you can capture contact info from everyone who stops by; setup instructions are coming in the spring.</p>
     </div>` : ''}
 
     ${hotelInfoHtml}
 
     <div class="dv-section">
       <div class="dv-section-title">Your Contact Info</div>
-      <label class="spv-field">Contact Name${pendingTag('contactName')}<input type="text" value="${escapeHtml(portalStagedValue(s, 'contactName', s.contactName))}" onchange="portalUpdateContactField('${s.id}', 'contactName', this.value)"></label>
-      <label class="spv-field">Contact Email${pendingTag('contactEmail')}<input type="email" value="${escapeHtml(portalStagedValue(s, 'contactEmail', s.contactEmail))}" onchange="portalUpdateContactField('${s.id}', 'contactEmail', this.value)"></label>
-      <label class="spv-field">Contact Phone${pendingTag('contactPhone')}<input type="tel" value="${escapeHtml(portalStagedValue(s, 'contactPhone', s.contactPhone))}" onchange="portalUpdateContactField('${s.id}', 'contactPhone', this.value)"></label>
+      <label class="spv-field">Contact Name${pendingTagFor(s0, 'contactName')}<input type="text" value="${escapeHtml(portalStagedValue(s0, 'contactName', s0.contactName))}" onchange="portalUpdateAllRecords(${idsArg}, 'contactName', this.value, true)"></label>
+      <label class="spv-field">Contact Email${pendingTagFor(s0, 'contactEmail')}<input type="email" value="${escapeHtml(portalStagedValue(s0, 'contactEmail', s0.contactEmail))}" onchange="portalUpdateAllRecords(${idsArg}, 'contactEmail', this.value, true)"></label>
+      <label class="spv-field">Contact Phone${pendingTagFor(s0, 'contactPhone')}<input type="tel" value="${escapeHtml(portalStagedValue(s0, 'contactPhone', s0.contactPhone))}" onchange="portalUpdateAllRecords(${idsArg}, 'contactPhone', this.value, true)"></label>
     </div>
 
     <div class="dv-section">
-      <div class="dv-section-title">Notes for the Conference Team${pendingTag('publicNotes')}</div>
-      <textarea class="spv-textarea" rows="3" onchange="portalUpdateNotes('${s.id}', this.value)" placeholder="Anything else we should know?">${escapeHtml(portalStagedValue(s, 'publicNotes', s.data.publicNotes || ''))}</textarea>
+      <div class="dv-section-title">Notes for the Conference Team${pendingTagFor(s0, 'publicNotes')}</div>
+      <textarea class="spv-textarea" rows="3" onchange="portalUpdateNotes('${s0.id}', this.value)" placeholder="Anything else we should know?">${escapeHtml(portalStagedValue(s0, 'publicNotes', s0.data.publicNotes || ''))}</textarea>
     </div>
 
     <div class="dv-section spv-done-section">
       ${sponsorPortalJustCompleted ? `
-        <div class="spv-done-banner">✓ Marked complete on ${escapeHtml(new Date(s.data.publicPortalCompletedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}. You can still come back and make changes anytime — just click below again when you’re done.</div>
+        <div class="spv-done-banner">✓ Marked complete on ${escapeHtml(new Date(s0.data.publicPortalCompletedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}. You can still come back and make changes anytime — just click below again when you’re done.</div>
       ` : ''}
       <p class="sp-sub sp-sub-wrap">Everything you enter saves as you go, and our team reviews it before it's final. Click below when you've added what you have, so we know to take a look.</p>
-      <button class="qa-modal-done spv-done-btn" onclick="markSponsorPortalComplete('${s.id}')">✓ I'm Done — Ready for Review</button>
+      <button class="qa-modal-done spv-done-btn" onclick="${ids.map(id => `markSponsorPortalComplete('${id}')`).join('; ')}">✓ I'm Done — Ready for Review</button>
     </div>
   `;
+}
+// Stages the same value on several linked records (contact info, insert tracking number).
+// Contact fields stage through portalUpdateContactField; everything else is trimmed text.
+function portalUpdateAllRecords(ids, key, value, isContact) {
+  ids.forEach(id => isContact ? portalUpdateContactField(id, key, value) : portalUpdateAppField(id, key, value));
 }
 
 // Admin-side: generate (if needed) and copy this sponsor's self-service link. The token is
@@ -6349,12 +6454,57 @@ function copySponsorPublicLink(id) {
   });
 }
 
+// ---- Linked sponsorships (staff side) ----
+// "Same organization, one portal": links this record to another sponsorship by giving both the
+// same portal token. Each keeps its own package, booth, invoice and checklist.
+function sponsorLinkedPortalHTML(s) {
+  const sibs = sponsorPortalSiblings(s);
+  const linked = sibs.length > 0;
+  const others = sponsors.filter(x => x.id !== s.id && !sibs.includes(x)).sort((a, b) => a.org.localeCompare(b.org));
+  return `<div class="sp-linked-portal">
+    <label class="sp-check"><input type="checkbox" ${linked || sponsorLinkPickerOpen === s.id ? 'checked' : ''} onchange="toggleSponsorLinkedPortal('${s.id}', this.checked)"> Same organization as another sponsorship (one shared portal)</label>
+    ${linked ? `<div class="sp-sub sp-sub-wrap">Shares a portal with ${sibs.map(x => `<b>${escapeHtml(x.org)}</b> (${escapeHtml(spvRecordTag(x))})`).join(', ')}. Their logo, app description and contact info are asked once and copied to every linked record when you approve them; each sponsorship keeps its own ad, booth reps, invoice and checklist.</div>`
+      : sponsorLinkPickerOpen === s.id ? `<select class="sp-sort-select" style="margin-top:6px;" onchange="linkSponsorPortals('${s.id}', this.value)">
+          <option value="">Pick the other sponsorship…</option>
+          ${others.map(x => `<option value="${x.id}">${escapeHtml(x.org)}${x.package ? ' · ' + escapeHtml(getPkg(x.package).label) : ''}</option>`).join('')}
+        </select>` : ''}
+  </div>`;
+}
+let sponsorLinkPickerOpen = null;
+function toggleSponsorLinkedPortal(id, on) {
+  const s = getSponsor(id); if (!s) return;
+  if (on) { sponsorLinkPickerOpen = id; renderSponsorRows(id); return; }
+  sponsorLinkPickerOpen = null;
+  const sibs = sponsorPortalSiblings(s);
+  if (!sibs.length) { renderSponsorRows(id); return; }
+  if (!confirm('Unlink ' + s.org + ' (' + spvRecordTag(s) + ') from the shared portal? The other sponsorship keeps the current link; this one gets its own new link, which you\u2019ll need to send them.')) { renderSponsorRows(id); return; }
+  s.data.publicToken = generateRandomToken();
+  pushSponsor(s);
+  renderSponsorRows(id);
+  toast('Unlinked. ' + s.org + ' now has its own portal link.');
+}
+function linkSponsorPortals(id, otherId) {
+  const s = getSponsor(id), o = getSponsor(otherId); if (!s || !o) return;
+  // Keep whichever link has already gone out: the other record's, else this one's, else a new one.
+  const tok = o.data.publicToken || s.data.publicToken || generateRandomToken();
+  const losing = [s, o].filter(x => x.data.publicToken && x.data.publicToken !== tok);
+  if (losing.length && !confirm(losing.map(x => x.org + ' (' + spvRecordTag(x) + ')').join(' and ') + ' already has its own portal link, which will stop working. Both sponsorships will use ' + o.org + '\u2019s link instead. Continue?')) { renderSponsorRows(id); return; }
+  const group = [s, o, ...sponsorPortalSiblings(s), ...sponsorPortalSiblings(o)];
+  [...new Set(group)].forEach(x => { if (x.data.publicToken !== tok) { x.data.publicToken = tok; pushSponsor(x); } });
+  sponsorLinkPickerOpen = null;
+  renderSponsorRows(id);
+  renderSponsorRows(otherId);
+  toast('Linked: ' + s.org + ' and ' + o.org + ' now share one portal link.');
+}
+
 function revokeSponsorPublicLink(id) {
   const s = getSponsor(id); if (!s) return;
   if (!s.data.publicToken) return;
-  if (!confirm('Revoke this sponsor\u2019s self-service link? Their old link will stop working immediately. You can generate a new one anytime.')) return;
+  const sibs = sponsorPortalSiblings(s);
+  if (!confirm('Revoke this sponsor\u2019s self-service link? Their old link will stop working immediately' + (sibs.length ? ', including for the linked sponsorship' + (sibs.length > 1 ? 's' : '') + ' (' + sibs.map(x => spvRecordTag(x)).join(', ') + ')' : '') + '. You can generate a new one anytime.')) return;
   s.data.publicToken = '';
   pushSponsor(s);
+  sibs.forEach(x => { x.data.publicToken = ''; pushSponsor(x); renderSponsorRows(x.id); });
   renderSponsorRows(id);
   toast('Link revoked for ' + (s.org || 'this sponsor') + '.');
 }
@@ -15158,6 +15308,7 @@ function sponsorDetailHTML(s) {
           <p class="sp-sub sp-sub-wrap">Send this sponsor a private link where they can update their own contact info, badge names, shipping notes, and upload their booth ad / display graphic — no password needed, and it only shows their own record. Their edits are staged as proposed changes, not applied automatically — you'll see them under "Pending Updates" above to approve or reject.</p>
           <button class="sp-mini-btn" onclick="copySponsorPublicLink('${s.id}')">🔗 Copy Self-Service Link</button>
           ${s.data.publicToken ? `<button class="sp-mini-btn" onclick="revokeSponsorPublicLink('${s.id}')">Revoke Link</button>` : ''}
+          ${sponsorLinkedPortalHTML(s)}
           ${s.data.publicPortalCompletedAt ? `<div class="sp-sub" style="margin-top:8px; color:#2E8B57; font-weight:600;">✓ Sponsor marked their info complete on ${escapeHtml(new Date(s.data.publicPortalCompletedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</div>` : ''}
         </fieldset>
 
@@ -15259,7 +15410,7 @@ function getSponsor(id) { return sponsors.find(s => s.id === id); }
 // shared between the admin tracker and the portal (badge names, load-in notes, etc.) resolve
 // through here instead of calling getSponsor() directly, so the same handler works in both.
 function resolveSponsorForEdit(id) {
-  if (typeof isSponsorViewMode === 'function' && isSponsorViewMode() && sponsorPublicRecord && sponsorPublicRecord.id === id) return sponsorPublicRecord;
+  if (typeof isSponsorViewMode === 'function' && isSponsorViewMode()) { const r = sponsorPublicRecords.find(x => x.id === id); if (r) return r; }
   return getSponsor(id);
 }
 
@@ -15366,6 +15517,11 @@ function approveSponsorPendingChange(id, key) {
   }
   map.apply(s, pending.new);
   delete s.data.pendingChanges[key];
+  if (SPONSOR_SHARED_PORTAL_KEYS.includes(key)) sponsorPortalSiblings(s).forEach(x => {
+    map.apply(x, pending.new);
+    if (x.data.pendingChanges) delete x.data.pendingChanges[key];
+    pushSponsor(x);
+  });
   if (sponsorActiveTab === 'pending' && sponsorPendingCount(s) === 0) sponsorActiveTab = 'overview';
   pushSponsor(s);
   renderSponsorRows(id);
@@ -16110,6 +16266,12 @@ function sponsorNeeds(s) {
     if ((i.key === 'website' || /^Logo for/.test(i.label)) && mats.logoFile) i.done = true;
     if (i.key === 'addon-3-minute-video-spot' && mats.videoLink) i.done = true;
     if (i.key === 'addon-giveaway-during-main-session' && mats.giveawayDetails) i.done = true;
+  });
+  // Linked sponsorships send their logo and app description once, for the whole organization.
+  const sibs = typeof sponsorPortalSiblings === 'function' ? sponsorPortalSiblings(s) : [];
+  if (sibs.length) items.forEach(i => {
+    if ((i.key === 'website' || /^Logo for/.test(i.label)) && sibs.some(x => (x.data.materials || {}).logoFile)) i.done = true;
+    if (i.key === 'appListing' && sibs.some(x => (x.data.appListing || {}).description)) { i.done = true; i.hint = 'On file (shared)'; }
   });
   return items;
 }
