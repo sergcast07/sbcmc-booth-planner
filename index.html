@@ -1042,6 +1042,11 @@ table.sp-table tbody tr.sp-row:hover { background: var(--teal-pale); }
 .spv-payment-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #57676B; margin-bottom: 6px; }
 .spv-payment-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 6px 0 10px; }
 .spv-payment-row .sp-add-btn { text-decoration: none; }
+.spv-pay-ways { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.spv-pay-way { flex: 1 1 230px; background: #fff; border: 1px solid #D7E3E7; border-radius: 8px; padding: 12px 14px; font-size: 13.5px; }
+.spv-pay-way-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; color: var(--teal-deep, #24404A); }
+.spv-pay-address { margin: 8px 0; padding: 8px 10px; background: #F4F7F8; border-radius: 6px; font-weight: 600; line-height: 1.45; }
+.spv-pay-btn { display: inline-block; margin-top: 8px; text-decoration: none; }
 .spv-sub { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 10px; background: #fff; }
 .spv-sub-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
 .spv-sub-head .spv-for { margin-left: 0; font-size: 12px; }
@@ -6436,12 +6441,27 @@ function renderSponsorPublicView() {
   const unpaid = recs.filter(s => (/not paid/i.test(s.trackerStatus || '') || s.trackerStatus === 'Committed, Not Registered') && sponsorOutstanding(s) > 0);
   const money = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
   const payLinkFor = s => sponsorInvoiceLineItems(s).length === 1 ? sponsorPaymentLink(s) : null;
+  const payLinks = unpaid.map(payLinkFor).filter(Boolean);
   const payBox = !unpaid.length ? '' : `
     <div class="spv-payment">
       <div class="spv-payment-title">Payment</div>
       <p>Your sponsorship payment${unpaid.length > 1 ? 's are' : ' is'} still open. Please pay by <b>${SPV_PAY_BY}</b> so everything is settled well before the conference.</p>
-      ${unpaid.map(s => { const link = payLinkFor(s); return `<div class="spv-payment-row"><span>${multi ? escapeHtml(spvRecordTag(s)) + ': ' : ''}<b>${money(sponsorOutstanding(s))}</b> balance</span>${link ? `<a class="sp-add-btn" href="${escapeHtml(link)}" target="_blank" rel="noopener">Pay online</a>` : ''}</div>`; }).join('')}
-      <p class="sp-sub sp-sub-wrap">Prefer to pay by check, or need an invoice or W-9 for your records? Just reach out to the conference coordinator at sergiolcastillo7@gmail.com.</p>
+      ${unpaid.map(s => `<div class="spv-payment-row"><span>${multi ? escapeHtml(spvRecordTag(s)) + ': ' : ''}<b>${money(sponsorOutstanding(s))}</b> balance</span></div>`).join('')}
+      <div class="spv-pay-ways">
+        <div class="spv-pay-way">
+          <div class="spv-pay-way-title">✉️ Pay by check</div>
+          <div>Make your check payable to <b>SBCMC</b> and mail it to:</div>
+          <div class="spv-pay-address">SBCMC<br>ATTN: Steve Brown<br>2481 Floral Valley Drive<br>Dacula, GA 30019</div>
+          <div class="sp-sub sp-sub-wrap">Please write <b>${escapeHtml(names.join(' / ') || 'your organization')}</b> in the memo line so we can match it to your sponsorship.</div>
+        </div>
+        ${payLinks.length ? `
+        <div class="spv-pay-way">
+          <div class="spv-pay-way-title">💳 Pay online</div>
+          <div>Pay by card through our secure payment page.</div>
+          ${unpaid.map(s => { const link = payLinkFor(s); return link ? `<a class="sp-add-btn spv-pay-btn" href="${escapeHtml(link)}" target="_blank" rel="noopener">Pay online${multi ? ' · ' + escapeHtml(spvRecordTag(s)) : ''}</a>` : ''; }).join('')}
+        </div>` : ''}
+      </div>
+      <p class="sp-sub sp-sub-wrap" style="margin:10px 0 0;">Need an invoice or W-9 for your records, or another way to pay? Just reach out to the conference coordinator at sergiolcastillo7@gmail.com.</p>
     </div>`;
   const ids = recs.map(s => s.id);
   const idsArg = "['" + ids.join("','") + "']";
