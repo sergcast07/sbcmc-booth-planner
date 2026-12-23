@@ -6598,7 +6598,8 @@ function sponsorLinkedPortalHTML(s) {
   const others = sponsors.filter(x => x.id !== s.id && !sibs.includes(x)).sort((a, b) => a.org.localeCompare(b.org));
   return `<div class="sp-linked-portal">
     <label class="sp-check"><input type="checkbox" ${linked || sponsorLinkPickerOpen === s.id ? 'checked' : ''} onchange="toggleSponsorLinkedPortal('${s.id}', this.checked)"> Same organization as another sponsorship (one shared portal)</label>
-    ${linked ? `<div class="sp-sub sp-sub-wrap">Shares a portal with ${sibs.map(x => `<b>${escapeHtml(x.org)}</b> (${escapeHtml(spvRecordTag(x))})`).join(', ')}. Their contact info is asked once and copied to every linked record when you approve it; each sponsorship keeps its own app description, logo, ad, booth reps, invoice and checklist.</div>`
+    ${linked ? `<div class="sp-sub sp-sub-wrap">Shares a portal with ${sibs.map(x => `<b>${escapeHtml(x.org)}</b> (${escapeHtml(spvRecordTag(x))})`).join(', ')}. Their contact info is asked once and copied to every linked record when you approve it; each sponsorship keeps its own app description, logo, ad, booth reps, invoice and checklist.</div>
+      <button class="sp-mini-btn" style="margin-top:6px;" onclick="generateLinkedSponsorInvoicePDF('${s.id}')" title="One invoice for all linked sponsorships, with a separate Pay Online link for each">🧾 Combined Invoice</button>`
       : sponsorLinkPickerOpen === s.id ? `<select class="sp-sort-select" style="margin-top:6px;" onchange="linkSponsorPortals('${s.id}', this.value)">
           <option value="">Pick the other sponsorship…</option>
           ${others.map(x => `<option value="${x.id}">${escapeHtml(x.org)}${x.package ? ' · ' + escapeHtml(getPkg(x.package).label) : ''}</option>`).join('')}
@@ -6630,6 +6631,28 @@ function linkSponsorPortals(id, otherId) {
   renderSponsorRows(id);
   renderSponsorRows(otherId);
   toast('Linked: ' + s.org + ' and ' + o.org + ' now share one portal link.');
+}
+
+// One invoice covering every linked sponsorship: a line per package/add-on (prefixed with the
+// sponsorship's name), one total, and a separate Pay Online button for each sponsorship.
+async function generateLinkedSponsorInvoicePDF(id) {
+  const s = getSponsor(id); if (!s) return;
+  const group = spvSortRecords([s, ...sponsorPortalSiblings(s)]);
+  const names = [...new Set(group.map(r => r.org))];
+  const lines = [];
+  group.forEach(r => sponsorInvoiceLineItems(r).forEach(it => lines.push({ label: r.org + ': ' + it.label, amount: String(it.amount), checked: true })));
+  const paid = group.reduce((n, r) => n + (parseFloat((r.data.money || {}).paid) || 0), 0);
+  const tmp = {
+    id: 'linked-invoice-' + Date.now(), org: names.join(' & '), contactName: s.contactName, contactEmail: s.contactEmail,
+    package: '', sortOrder: group[0].sortOrder, trackerStatus: s.trackerStatus,
+    data: { invoiceBillTo: { org: names.join(' & ') }, money: { committed: '0', paid: paid ? String(paid) : '', dueDate: (s.data.money || {}).dueDate || '', adhocAmount: '', adhocItems: lines } }
+  };
+  const owed = group.filter(r => sponsorOutstanding(r) > 0);
+  tmp._payLinks = owed.map(r => ({ label: r.org, amount: sponsorOutstanding(r), url: sponsorInvoiceLineItems(r).length === 1 ? sponsorPaymentLink(r) : null })).filter(p => p.url);
+  tmp._payLinksMissing = owed.filter(r => !(sponsorInvoiceLineItems(r).length === 1 && sponsorPaymentLink(r))).map(r => r.org);
+  sponsors.push(tmp);
+  try { await generateSponsorInvoicePDF(tmp.id); }
+  finally { const i = sponsors.indexOf(tmp); if (i >= 0) sponsors.splice(i, 1); }
 }
 
 function revokeSponsorPublicLink(id) {
@@ -12887,8 +12910,39 @@ async function generateSponsorInvoicePDF(sponsorId) {
   // auto-generation -- give the option to paste a real link by hand (e.g. a one-off Stripe
   // payment link already created for that sponsor's exact total) rather than shipping an invoice
   // with no way to pay online at all.
-  let payLink = items.length === 1 ? sponsorPaymentLink(s) : null;
-  if (!payLink && items.length > 0) {
+  // Combined invoice for linked sponsorships: each sponsorship is its own online payment, so list
+  // one Pay Online button per sponsorship and say plainly that each must be paid separately.
+  if (s._payLinks) {
+    if (s._payLinks.length) {
+      doc.setFont(undefined, 'bold'); doc.setFontSize(10); doc.setTextColor(...INK);
+      doc.text('Paying online? Each sponsorship is a separate payment.', M, y); y += 14;
+      doc.setFont(undefined, 'normal'); doc.setFontSize(9.5); doc.setTextColor(...MUTED);
+      doc.splitTextToSize('Please complete ' + (s._payLinks.length === 2 ? 'both payments' : 'each payment below') + ' (one per sponsorship) so your full balance of $' + sponsorOutstanding(s).toLocaleString(undefined, { minimumFractionDigits: 2 }) + ' is covered.', usableW).forEach(line => { doc.text(line, M, y); y += 12; });
+      y += 8;
+      s._payLinks.forEach((pl, i) => {
+        const label = 'Pay Online ' + (i + 1) + ' of ' + s._payLinks.length + ': ' + pl.label + ' ($' + pl.amount.toLocaleString(undefined, { minimumFractionDigits: 2 }) + ')';
+        doc.setFont(undefined, 'bold'); doc.setFontSize(10);
+        const btnW = Math.min(usableW, doc.getTextWidth(label) + 28), btnH = 26;
+        doc.setFillColor(...NAVY);
+        doc.roundedRect(M, y, btnW, btnH, 4, 4, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.text(label, M + btnW / 2, y + btnH / 2 + 3.5, { align: 'center' });
+        doc.link(M, y, btnW, btnH, { url: pl.url });
+        y += btnH + 5;
+        doc.setFont(undefined, 'normal'); doc.setFontSize(7.5); doc.setTextColor(...MUTED);
+        doc.splitTextToSize(pl.url, usableW).forEach(line => { doc.textWithLink(line, M, y + 6, { url: pl.url }); y += 9; });
+        y += 12;
+      });
+      if (s._payLinksMissing && s._payLinksMissing.length) {
+        doc.setFont(undefined, 'italic'); doc.setFontSize(9); doc.setTextColor(...MUTED);
+        doc.splitTextToSize('No online payment link for ' + s._payLinksMissing.join(', ') + ' — please pay that portion by check or contact us.', usableW).forEach(line => { doc.text(line, M, y); y += 11; });
+        y += 8;
+      }
+      y += 6;
+    }
+  }
+  let payLink = s._payLinks ? null : (items.length === 1 ? sponsorPaymentLink(s) : null);
+  if (!payLink && !s._payLinks && items.length > 0) {
     const pasted = (prompt('No payment link is set up for this sponsor’s package/total. Paste one to include on the invoice, or leave blank to skip it:') || '').trim();
     if (pasted) payLink = pasted;
   }
