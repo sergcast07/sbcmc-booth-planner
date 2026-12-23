@@ -1050,6 +1050,14 @@ table.sp-table tbody tr.sp-row:hover { background: var(--teal-pale); }
 .spv-upload-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 details.spv-replace summary { cursor: pointer; font-size: 12px; color: var(--ink-soft, #57676B); margin-top: 4px; }
 details.spv-or-link summary { width: 100%; cursor: pointer; font-size: 12px; color: var(--ink-soft, #57676B); margin-top: 6px; }
+.dv-person-name .spv-amp { color: var(--gold, #B8862B); font-style: italic; margin: 0 .35em; }
+.spv-pkg-grid { display: flex; align-items: stretch; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.spv-pkg-card { flex: 1 1 200px; background: #fff; border-radius: 8px; padding: 10px 12px; border: 1px solid rgba(36,64,74,.12); }
+.spv-pkg-card em { display: block; font-style: normal; font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+.spv-package .spv-pkg-card b { font-size: 16px; margin: 0; }
+.spv-pkg-card small { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+.spv-pkg-plus { align-self: center; font-weight: 700; color: var(--teal-deep, #24404A); opacity: .5; }
+.spv-package span.spv-pkg-foot { margin-top: 8px; }
 .spv-for { display: inline-block; font-size: 11px; font-weight: 700; color: var(--navy, #24404A); background: #E9F1F3; border-radius: 10px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; letter-spacing: 0; text-transform: none; }
 .spv-package-row { margin-top: 4px; } .spv-package-row b { margin-right: 6px; }
 .sp-linked-portal { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -2631,7 +2639,7 @@ body.bov-lock { overflow: hidden; }
 
 <div id="sponsor-public-view" style="display:none;">
   <div class="dv-header">
-    <p class="dv-eyebrow">SBCMC 2027 &middot; Sponsor Portal</p>
+    <p class="dv-eyebrow" id="spv-eyebrow">SBCMC 2027 &middot; Sponsor Portal</p>
     <h1 id="spv-org-name" class="dv-person-name"></h1>
   </div>
   <div id="spv-body" class="dv-body">
@@ -6228,7 +6236,14 @@ function renderSponsorPublicView() {
   spvTagByOrg = new Set(recs.map(r => (r.org || '').trim().toLowerCase())).size > 1;
   const s0 = recs[0];
   sponsorPublicRecord = s0;
-  document.getElementById('spv-org-name').textContent = s0.org || 'Your Organization';
+  // Header: linked sponsorships read as one partner -- every ministry name, joined by an ampersand.
+  const names = [...new Set(recs.map(r => (r.org || '').trim()).filter(Boolean))];
+  const nameEl = document.getElementById('spv-org-name');
+  if (multi && names.length > 1) nameEl.innerHTML = names.map(n => `<span class="spv-name">${escapeHtml(n)}</span>`).join('<span class="spv-amp">&amp;</span>');
+  else nameEl.textContent = s0.org || 'Your Organization';
+  const eyebrow = document.getElementById('spv-eyebrow');
+  if (eyebrow) eyebrow.innerHTML = 'SBCMC 2027 &middot; Sponsor Portal' + (multi ? ' &middot; ' + recs.length + ' sponsorships' : '');
+  document.title = (names.length ? names.join(' & ') : 'Sponsor') + ' · SBCMC 2027 Sponsor Portal';
 
   const pendingTagFor = (s, key) => (s.data.pendingChanges || {})[key] ? ' <span class="spv-pending-tag">In review</span>' : '';
   const specRows = rows => `<table class="spv-specs">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
@@ -6392,7 +6407,12 @@ function renderSponsorPublicView() {
     return `<b>${escapeHtml(pkg.label)}</b>${!s.data.noBoothNeeded ? `<span>${pkg.widthFt}′ × ${pkg.depthFt}′ booth · 8-ft table and 2 chairs · ${sponsorBadgeLimit(s)} rep badges and catered lunches</span>` : ''}`;
   };
   const pkgBox = multi
-    ? `<div class="spv-package"><span>Your sponsorships (${recs.length})</span>${recs.map(s => `<div class="spv-package-row">${spvTagByOrg ? `<b>${escapeHtml(s.org)}</b> · ` : ''}${pkgLine(s)}</div>`).join('')}</div>`
+    ? `<div class="spv-package spv-package-multi"><span>Your sponsorships</span><div class="spv-pkg-grid">${recs.map(s => { const pkg = s.package ? getPkg(s.package) : null; return `
+        <div class="spv-pkg-card">
+          ${spvTagByOrg ? `<em>${escapeHtml(s.org)}</em>` : ''}
+          <b>${escapeHtml(pkg ? pkg.label : 'Sponsorship')}</b>
+          ${pkg && !s.data.noBoothNeeded ? `<small>${pkg.widthFt}′ × ${pkg.depthFt}′ booth · ${sponsorBadgeLimit(s)} rep badges</small>` : ''}
+        </div>`; }).join('<div class="spv-pkg-plus">+</div>')}</div><span class="spv-pkg-foot">Each booth includes an 8-ft table, 2 chairs and catered lunches for its reps.</span></div>`
     : (s0.package ? `<div class="spv-package"><span>Your package</span>${pkgLine(s0)}</div>` : '');
   // Payment reminder: calm and upfront, never styled as overdue. Shown for any sponsorship the
   // tracker marks unpaid (or committed but not yet registered) with a balance still owed.
@@ -6411,7 +6431,7 @@ function renderSponsorPublicView() {
   const idsArg = "['" + ids.join("','") + "']";
 
   document.getElementById('spv-body').innerHTML = `
-    <p class="sp-sub sp-sub-wrap" style="font-size:14px; margin:0 0 16px;">Thank you for partnering with us for SBCMC 2027! Everything we need from you before April is on this page${multi ? `, for all ${recs.length} of your sponsorships` : ''}. Send items whenever they're ready; the tracker updates as they come in.</p>
+    <p class="sp-sub sp-sub-wrap" style="font-size:14px; margin:0 0 16px;">Thank you for partnering with us for SBCMC 2027! Everything we need from you before April is on this page${multi ? (names.length > 1 ? `, for ${names.length === 2 ? 'both' : 'all'} of your ministries, in one place` : `, for all ${recs.length} of your sponsorships`) : ''}. Send items whenever they're ready; the tracker updates as they come in.</p>
     ${pkgBox}
     ${payBox}
 
