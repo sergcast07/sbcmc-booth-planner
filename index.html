@@ -1081,6 +1081,7 @@ details.spv-or-link summary { width: 100%; cursor: pointer; font-size: 12px; col
 .skv-session-meta { font-size: 13px; color: #5b6670; margin-bottom: 10px; }
 .skv-session input[type=text] { width: 100%; box-sizing: border-box; }
 .skv-wc { float: right; font-weight: 400; font-size: 12px; color: #8a8f98; }
+.sc-prob-box { background: #FDECEA; border: 1px solid #E8A6A0; color: #a52620; border-radius: 6px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; line-height: 1.5; }
 .spv-for { display: inline-block; font-size: 11px; font-weight: 700; color: var(--navy, #24404A); background: #E9F1F3; border-radius: 10px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; letter-spacing: 0; text-transform: none; }
 .spv-package-row { margin-top: 4px; } .spv-package-row b { margin-right: 6px; }
 .sp-linked-portal { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -22300,6 +22301,22 @@ function soundCheckProblems(rows) {
         if (us != null && overlap(mine, [us, ue > us ? ue : us + 30])) add(r.sp.id, `${r.room} is in use: ${u.label} (${friendlyTime(u.start)} – ${friendlyTime(u.end)})`);
       });
     }
+    // Any breakout or meeting on the main schedule at the same time, wherever it is -- the sound
+    // carries, and the production team is covering it. Meals, breaks, exhibits and the planned
+    // "Sound Checks" block don't count.
+    const seenSlot = new Set();
+    scheduleSlots.forEach(sl => {
+      if (sl.date !== r.date || !sl.start) return;
+      const isMeeting = sl.kind === 'breakout' || sl.kind === 'panel' || sl.kind === 'business' || /breakout|meeting|session|rehearsal/i.test(sl.label || '');
+      if (!isMeeting || /sound ?check/i.test(sl.label || '')) return;
+      const key = sl.label + '|' + sl.start;
+      if (seenSlot.has(key)) return;
+      const ss = timeToMinutes(sl.start), se = sl.end ? timeToMinutes(sl.end) : ss + 30;
+      if (!overlap(mine, [ss, se > ss ? se : ss + 30])) return;
+      seenSlot.add(key);
+      const msg = `Conflicts with ${sl.label}${sl.room ? ' in ' + sl.room : ''} (${friendlyTime(sl.start)}${sl.end ? ' – ' + friendlyTime(sl.end) : ''})`;
+      if (!(out.get(r.sp.id) || []).some(m => m.indexOf(sl.label) >= 0)) add(r.sp.id, msg);
+    });
     artistScheduleEvents(r.sp).events.forEach(ev => {
       if (ev.date !== r.date || !ev.start) return;
       const es = timeToMinutes(ev.start), ee = ev.end ? timeToMinutes(ev.end) : es + 30;
@@ -22349,6 +22366,13 @@ function convertLegacySoundChecks() {
   toast('Converted ' + list.length + ' sound check' + (list.length === 1 ? '' : 's') + '. Now assign their rooms.');
 }
 
+function soundCheckProblemsFor(id) {
+  return soundCheckProblems(soundCheckRows()).get(id) || [];
+}
+function soundCheckProblemsHtml(id) {
+  const probs = soundCheckProblemsFor(id);
+  return probs.length ? `<div class="sc-prob-box">${probs.map(m => `<div>⚠️ ${escapeHtml(m)}</div>`).join('')}</div>` : '';
+}
 function setSoundCheckField(id, field, value) {
   const sp = getSpeaker(id); if (!sp) return;
   if (!sp.data.production) sp.data.production = {};
@@ -22360,6 +22384,10 @@ function setSoundCheckField(id, field, value) {
   if (p.soundCheckScheduled) p.soundCheckNeeded = true;
   pushSpeaker(sp);
   renderSpeakerRows(id);
+  if (/^soundCheck(Date|Start|End|Room)$/.test(field)) {
+    const probs = soundCheckProblemsFor(id);
+    if (probs.length) toast('⚠️ Sound check conflict for ' + sp.name + ': ' + probs[0] + (probs.length > 1 ? ' (+' + (probs.length - 1) + ' more)' : ''));
+  }
   const sv = document.getElementById('schedule-view');
   if (sv && sv.style.display !== 'none') renderScheduleView();
 }
@@ -23398,6 +23426,7 @@ function speakerDetailHTML(sp) {
           <div class="sp-field"><label for="sk-scroom-${sp.id}">Sound check room</label><select id="sk-scroom-${sp.id}" onchange="setSoundCheckField('${sp.id}','soundCheckRoom',this.value)">${sessionRoomOptionsHtml(sp.data.production.soundCheckRoom || '')}</select></div>
           <div class="sp-field"><label for="sk-scstart-${sp.id}">Sound check start</label><input id="sk-scstart-${sp.id}" type="time" value="${escapeHtml(sp.data.production.soundCheckStart || '')}" onchange="setSoundCheckField('${sp.id}','soundCheckStart',this.value)"></div>
           <div class="sp-field"><label for="sk-scend-${sp.id}">Sound check end</label><input id="sk-scend-${sp.id}" type="time" value="${escapeHtml(sp.data.production.soundCheckEnd || '')}" onchange="setSoundCheckField('${sp.id}','soundCheckEnd',this.value)"></div>
+          ${sp.data.production.soundCheckDate && sp.data.production.soundCheckStart ? `<div style="grid-column:1/-1;">${soundCheckProblemsHtml(sp.id)}</div>` : ''}
           <div class="sp-field" style="grid-column:1/-1;"><label for="sk-soundcheck-${sp.id}">Sound check note (optional)</label><input id="sk-soundcheck-${sp.id}" type="text" placeholder="e.g. after load-in, band only" value="${escapeHtml(sp.data.production.soundCheckTime)}" onchange="updateSpeakerNested('${sp.id}','production','soundCheckTime',this.value)"></div>
           <div class="sp-field"><label for="sk-wirelessmics-${sp.id}">Wireless (RF) mics needed</label><input id="sk-wirelessmics-${sp.id}" type="number" value="${escapeHtml(sp.data.production.wirelessMics)}" onchange="updateSpeakerNested('${sp.id}','production','wirelessMics',this.value)"></div>
           <div class="sp-field"><label for="sk-wiredmics-${sp.id}">Wired mics needed</label><input id="sk-wiredmics-${sp.id}" type="number" value="${escapeHtml(sp.data.production.wiredMics)}" onchange="updateSpeakerNested('${sp.id}','production','wiredMics',this.value)"></div>
