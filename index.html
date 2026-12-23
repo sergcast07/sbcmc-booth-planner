@@ -19023,7 +19023,7 @@ function renderSpeakerPublicView() {
   const sessionsHtml = !breakouts.length ? '' : `
     <div class="dv-section" id="skv-sessions">
       <div class="dv-section-title">Your Breakout Session${breakouts.length > 1 ? 's' : ''}</div>
-      <p class="sp-sub sp-sub-wrap">Attendees will choose their breakouts from these descriptions when they sign up, so a clear, specific description really helps the right people find your session. Please aim for <b>75–150 words</b>: what you’ll cover, who it’s for and what attendees will walk away with. Please complete this by <b>${SKV_SESSION_DUE}</b>.</p>
+      <p class="sp-sub sp-sub-wrap">Attendees will choose their breakouts from these descriptions when they sign up, so a clear, specific description really helps the right people find your session. Please aim for <b>75–150 words</b>: what you’ll cover and what attendees will walk away with. If your title looks right, there’s no need to change it. Please complete this by <b>${SKV_SESSION_DUE}</b>.</p>
       ${breakouts.map(x => {
         const k = f => 'session.' + x.id + '.' + f;
         const v = f => portalStagedSpeakerValue(sp, k(f), x[f] || '');
@@ -19036,10 +19036,7 @@ function renderSpeakerPublicView() {
             <input type="text" value="${escapeHtml(/^(session title:?\s*)?tbd$|^panel: topic tbd$/i.test(v('title')) ? '' : v('title'))}" placeholder="${escapeHtml(v('title') || 'Your session title')}" onchange="portalUpdateSpeakerSession('${sp.id}', '${x.id}', 'title', this.value)">
           </label>
           <label class="spv-field">Session description${pendingTag(k('description'))} <span class="skv-wc">${words ? words + ' words' : ''}</span>
-            <textarea class="spv-textarea" rows="6" placeholder="What will you cover? Who is it for? What will attendees take home and put into practice?" oninput="this.parentNode.querySelector('.skv-wc').textContent = this.value.trim() ? this.value.trim().split(/\\s+/).length + ' words' : ''" onchange="portalUpdateSpeakerSession('${sp.id}', '${x.id}', 'description', this.value)">${escapeHtml(desc)}</textarea>
-          </label>
-          <label class="spv-field" style="margin-bottom:0;">Best for (optional)${pendingTag(k('audience'))}
-            <input type="text" value="${escapeHtml(v('audience'))}" placeholder="e.g. worship pastors in smaller churches, choir directors, student leaders" onchange="portalUpdateSpeakerSession('${sp.id}', '${x.id}', 'audience', this.value)">
+            <textarea class="spv-textarea" rows="6" placeholder="What will you cover? What will attendees take home and put into practice?" oninput="this.parentNode.querySelector('.skv-wc').textContent = this.value.trim() ? this.value.trim().split(/\\s+/).length + ' words' : ''" onchange="portalUpdateSpeakerSession('${sp.id}', '${x.id}', 'description', this.value)">${escapeHtml(desc)}</textarea>
           </label>
         </div>`; }).join('')}
     </div>`;
