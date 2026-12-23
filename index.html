@@ -6182,7 +6182,7 @@ function sponsorPortalTrackerHTML(s, items) {
 // publicToken, so every linked record answers the same URL. Things that belong to the
 // organization (logo, app listing, contact info, notes) are asked once; things that belong to
 // each sponsorship (ad, screen graphic, video, giveaway, booth reps) get their own block.
-const SPONSOR_SHARED_PORTAL_KEYS = ['logoFile', 'appDescription', 'appWebsite', 'contactName', 'contactEmail', 'contactPhone'];
+const SPONSOR_SHARED_PORTAL_KEYS = ['appDescription', 'appWebsite', 'contactName', 'contactEmail', 'contactPhone'];
 const SPV_PKG_RANK = { AA: 0, A: 1, B: 2, C: 3, D: 4, SPACE: 5 };
 function sponsorPortalSiblings(s) {
   const tok = s && s.data && s.data.publicToken;
@@ -6205,8 +6205,8 @@ function spvRecordTag(s) {
 function sponsorPortalCombinedItems(recs) {
   if (recs.length === 1) return sponsorPortalItems(recs[0]).map(i => ({ ...i, recId: recs[0].id }));
   const rank = { done: 4, review: 3, todo: 2, soon: 1, overdue: 0 };
-  const plural = { boothAd: 'Booklet ads', displayGraphic: 'Screen graphics', 'addon-3-minute-video-spot': '3-minute videos', 'addon-giveaway-during-main-session': 'Giveaway prize details', badges: 'Names of your booth representatives', handout: 'Welcome bag inserts delivered to the church' };
-  const shared = ['website', 'appListing'];
+  const plural = { website: 'Logos', boothAd: 'Booklet ads', displayGraphic: 'Screen graphics', 'addon-3-minute-video-spot': '3-minute videos', 'addon-giveaway-during-main-session': 'Giveaway prize details', badges: 'Names of your booth representatives', handout: 'Welcome bag inserts delivered to the church' };
+  const shared = ['appListing'];
   const groups = {};
   recs.forEach(s => sponsorPortalItems(s).forEach(i => { (groups[i.key] = groups[i.key] || []).push(i); }));
   return Object.entries(groups).map(([key, list]) => {
@@ -6422,13 +6422,20 @@ function renderSponsorPublicView() {
 
     <div class="dv-section" id="spv-app">
       <div class="dv-section-title">Your listing in the conference app${dueNoteFrom(combinedFor('appListing'))}</div>
-      <p class="sp-sub sp-sub-wrap">Every exhibitor and sponsor gets a profile in the new SBCMC conference app, where attendees can browse exhibitors, find your booth and save you to come back to.${multi ? ' You only need to send this once; it covers all of your sponsorships.' : ''}</p>
+      <p class="sp-sub sp-sub-wrap">Every exhibitor and sponsor gets a profile in the new SBCMC conference app, where attendees can browse exhibitors, find your booth and save you to come back to.${multi ? ' The description and website are shared by all of your sponsorships; please send a logo for each one below.' : ''}</p>
       <label class="spv-field">About your organization — a paragraph or two (roughly 75–150 words)${pendingTagFor(s0, 'appDescription')}
         <textarea class="spv-textarea" rows="6" onchange="portalUpdateAppField('${s0.id}', 'appDescription', this.value)" placeholder="Who you are, how you serve churches, worship ministries, schools, etc., and what attendees will find at your booth.">${escapeHtml(portalStagedValue(s0, 'appDescription', app.description || ''))}</textarea>
       </label>
       <label class="spv-field">Website link (optional) — where attendees can learn more${pendingTagFor(s0, 'appWebsite')}<input type="url" value="${escapeHtml(portalStagedValue(s0, 'appWebsite', app.website || ''))}" onchange="portalUpdateAppField('${s0.id}', 'appWebsite', this.value)" placeholder="https://"></label>
+      ${multi ? `
+      <div class="spv-field" style="margin-top:12px;"><b>Logos</b> — one for each sponsorship (vector or high-resolution PNG). Used in the booklet, on the SBCMC website and in the app.${dueNoteFrom(combinedFor('website'))}</div>
+      ${recs.filter(s => has(s, 'website')).map(s => `
+        <div class="spv-sub">
+          <div class="spv-sub-head"><span class="spv-for">${escapeHtml(spvRecordTag(s))}</span><span class="spv-sub-status">${dueNoteFrom(itemFor(s, 'website'))}</span></div>
+          ${fileBlock(s, 'logoFile', 'Logo', '', true)}
+        </div>`).join('')}` : `
       ${fileBlock(s0, 'logoFile', 'Logo', 'vector or high-resolution PNG')}
-      <p class="sp-sub sp-sub-wrap">Your logo is used in the booklet, on the SBCMC website and in the app.${dueNoteFrom(combinedFor('website'))}</p>
+      <p class="sp-sub sp-sub-wrap">Your logo is used in the booklet, on the SBCMC website and in the app.${dueNoteFrom(combinedFor('website'))}</p>`}
     </div>
 
     ${multi ? groupedGraphics + groupedVideos + groupedGiveaways + groupedBadges : recs.map(graphicSection).join('') + recs.map(videoSection).join('') + recs.map(giveawaySection).join('') + recs.map(badgesSection).join('')}
@@ -6518,7 +6525,7 @@ function sponsorLinkedPortalHTML(s) {
   const others = sponsors.filter(x => x.id !== s.id && !sibs.includes(x)).sort((a, b) => a.org.localeCompare(b.org));
   return `<div class="sp-linked-portal">
     <label class="sp-check"><input type="checkbox" ${linked || sponsorLinkPickerOpen === s.id ? 'checked' : ''} onchange="toggleSponsorLinkedPortal('${s.id}', this.checked)"> Same organization as another sponsorship (one shared portal)</label>
-    ${linked ? `<div class="sp-sub sp-sub-wrap">Shares a portal with ${sibs.map(x => `<b>${escapeHtml(x.org)}</b> (${escapeHtml(spvRecordTag(x))})`).join(', ')}. Their logo, app description and contact info are asked once and copied to every linked record when you approve them; each sponsorship keeps its own ad, booth reps, invoice and checklist.</div>`
+    ${linked ? `<div class="sp-sub sp-sub-wrap">Shares a portal with ${sibs.map(x => `<b>${escapeHtml(x.org)}</b> (${escapeHtml(spvRecordTag(x))})`).join(', ')}. Their app description, website and contact info are asked once and copied to every linked record when you approve them; each sponsorship keeps its own logo, ad, booth reps, invoice and checklist.</div>`
       : sponsorLinkPickerOpen === s.id ? `<select class="sp-sort-select" style="margin-top:6px;" onchange="linkSponsorPortals('${s.id}', this.value)">
           <option value="">Pick the other sponsorship…</option>
           ${others.map(x => `<option value="${x.id}">${escapeHtml(x.org)}${x.package ? ' · ' + escapeHtml(getPkg(x.package).label) : ''}</option>`).join('')}
@@ -16325,7 +16332,6 @@ function sponsorNeeds(s) {
   // Linked sponsorships send their logo and app description once, for the whole organization.
   const sibs = typeof sponsorPortalSiblings === 'function' ? sponsorPortalSiblings(s) : [];
   if (sibs.length) items.forEach(i => {
-    if ((i.key === 'website' || /^Logo for/.test(i.label)) && sibs.some(x => (x.data.materials || {}).logoFile)) i.done = true;
     if (i.key === 'appListing' && sibs.some(x => (x.data.appListing || {}).description)) { i.done = true; i.hint = 'On file (shared)'; }
   });
   return items;
