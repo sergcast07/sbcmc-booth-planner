@@ -1058,6 +1058,20 @@ details.spv-or-link summary { width: 100%; cursor: pointer; font-size: 12px; col
 .spv-pkg-card small { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
 .spv-pkg-plus { align-self: center; font-weight: 700; color: var(--teal-deep, #24404A); opacity: .5; }
 .spv-package span.spv-pkg-foot { margin-top: 8px; }
+/* Linked-sponsorship colors: teal, plum, amber, green */
+.spv-for.spv-c0 { background: #DCEBEF; color: #1E4E5C; }
+.spv-for.spv-c1 { background: #EDE3F1; color: #5B2F6E; }
+.spv-for.spv-c2 { background: #F7E9D2; color: #7A4E0E; }
+.spv-for.spv-c3 { background: #E1F0E4; color: #2B5E35; }
+.spv-sub.spv-c0 { border-left: 4px solid #4F8C9C; }
+.spv-sub.spv-c1 { border-left: 4px solid #8E5BA3; }
+.spv-sub.spv-c2 { border-left: 4px solid #C98A2E; }
+.spv-sub.spv-c3 { border-left: 4px solid #4F9460; }
+.spv-pkg-card.spv-c0 { border-top: 3px solid #4F8C9C; } .spv-pkg-card.spv-c1 { border-top: 3px solid #8E5BA3; }
+.spv-pkg-card.spv-c2 { border-top: 3px solid #C98A2E; } .spv-pkg-card.spv-c3 { border-top: 3px solid #4F9460; }
+.spv-dot-c { display: inline-block; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; margin: 4px 6px 0 0; }
+.spv-pkg-card em { display: flex !important; align-items: flex-start; }
+.spv-c0 .spv-dot-c { background: #4F8C9C; } .spv-c1 .spv-dot-c { background: #8E5BA3; } .spv-c2 .spv-dot-c { background: #C98A2E; } .spv-c3 .spv-dot-c { background: #4F9460; }
 .spv-for { display: inline-block; font-size: 11px; font-weight: 700; color: var(--navy, #24404A); background: #E9F1F3; border-radius: 10px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; letter-spacing: 0; text-transform: none; }
 .spv-package-row { margin-top: 4px; } .spv-package-row b { margin-right: 6px; }
 .sp-linked-portal { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -6256,7 +6270,9 @@ function renderSponsorPublicView() {
   const combinedFor = key => combined.find(i => i.key === key);
   // Section ids: single record keeps the original ids; linked records get one per sponsorship.
   const sid = (base, s) => base;
-  const forTag = s => multi ? ` <span class="spv-for">${escapeHtml(spvRecordTag(s))}</span>` : '';
+  // Each linked sponsorship gets its own pill color, used everywhere its name appears.
+  const colorIdx = s => recs.indexOf(s) % 4;
+  const forTag = s => multi ? ` <span class="spv-for spv-c${colorIdx(s)}">${escapeHtml(spvRecordTag(s))}</span>` : '';
 
   function fileBlock(s, kind, label, dims, compact) {
     const pending = s.data.pendingChanges || {};
@@ -6291,8 +6307,8 @@ function renderSponsorPublicView() {
       <div class="dv-section-title">${title}${dueNoteFrom(combinedFor(key))}</div>
       ${intro}
       ${owners.map(s => `
-        <div class="spv-sub">
-          <div class="spv-sub-head"><span class="spv-for">${escapeHtml(spvRecordTag(s))}</span>${extra ? `<span class="sp-sub">${extra(s)}</span>` : ''}<span class="spv-sub-status">${dueNoteFrom(itemFor(s, key))}</span></div>
+        <div class="spv-sub spv-c${colorIdx(s)}">
+          <div class="spv-sub-head"><span class="spv-for spv-c${colorIdx(s)}">${escapeHtml(spvRecordTag(s))}</span>${extra ? `<span class="sp-sub">${extra(s)}</span>` : ''}<span class="spv-sub-status">${dueNoteFrom(itemFor(s, key))}</span></div>
           ${body(s)}
         </div>`).join('')}
     </div>`;
@@ -6408,8 +6424,8 @@ function renderSponsorPublicView() {
   };
   const pkgBox = multi
     ? `<div class="spv-package spv-package-multi"><span>Your sponsorships</span><div class="spv-pkg-grid">${recs.map(s => { const pkg = s.package ? getPkg(s.package) : null; return `
-        <div class="spv-pkg-card">
-          ${spvTagByOrg ? `<em>${escapeHtml(s.org)}</em>` : ''}
+        <div class="spv-pkg-card spv-c${colorIdx(s)}">
+          ${spvTagByOrg ? `<em><span class="spv-dot-c"></span>${escapeHtml(s.org)}</em>` : ''}
           <b>${escapeHtml(pkg ? pkg.label : 'Sponsorship')}</b>
           ${pkg && !s.data.noBoothNeeded ? `<small>${pkg.widthFt}′ × ${pkg.depthFt}′ booth · ${sponsorBadgeLimit(s)} rep badges</small>` : ''}
         </div>`; }).join('<div class="spv-pkg-plus">+</div>')}</div><span class="spv-pkg-foot">Each booth includes an 8-ft table, 2 chairs and catered lunches for its reps.</span></div>`
@@ -6445,8 +6461,8 @@ function renderSponsorPublicView() {
       <div class="dv-section-title">Your listings in the conference app${dueNoteFrom(combinedFor('appListing'))}</div>
       <p class="sp-sub sp-sub-wrap">Every exhibitor and sponsor gets a profile in the new SBCMC conference app, where attendees can browse exhibitors, find your booth and save you to come back to. Each of your ministries gets its own listing, so please send a short description (roughly 75–150 words), an optional website and a logo (vector or high-resolution PNG) for each. Logos are also used in the booklet and on the SBCMC website.</p>
       ${recs.filter(s => has(s, 'appListing') || has(s, 'website')).map(s => { const ap = s.data.appListing || {}; return `
-        <div class="spv-sub">
-          <div class="spv-sub-head"><span class="spv-for">${escapeHtml(spvRecordTag(s))}</span><span class="spv-sub-status">${dueNoteFrom(itemFor(s, 'appListing'))}</span></div>
+        <div class="spv-sub spv-c${colorIdx(s)}">
+          <div class="spv-sub-head"><span class="spv-for spv-c${colorIdx(s)}">${escapeHtml(spvRecordTag(s))}</span><span class="spv-sub-status">${dueNoteFrom(itemFor(s, 'appListing'))}</span></div>
           <label class="spv-field">Description${pendingTagFor(s, 'appDescription')}
             <textarea class="spv-textarea" rows="4" onchange="portalUpdateAppField('${s.id}', 'appDescription', this.value)" placeholder="Who you are, how you serve churches and worship ministries, and what attendees will find at your booth.">${escapeHtml(portalStagedValue(s, 'appDescription', ap.description || ''))}</textarea>
           </label>
@@ -6465,8 +6481,8 @@ function renderSponsorPublicView() {
       ${false ? `
       <div class="spv-field" style="margin-top:12px;"><b>Logos</b> — one for each sponsorship (vector or high-resolution PNG). Used in the booklet, on the SBCMC website and in the app.${dueNoteFrom(combinedFor('website'))}</div>
       ${recs.filter(s => has(s, 'website')).map(s => `
-        <div class="spv-sub">
-          <div class="spv-sub-head"><span class="spv-for">${escapeHtml(spvRecordTag(s))}</span><span class="spv-sub-status">${dueNoteFrom(itemFor(s, 'website'))}</span></div>
+        <div class="spv-sub spv-c${colorIdx(s)}">
+          <div class="spv-sub-head"><span class="spv-for spv-c${colorIdx(s)}">${escapeHtml(spvRecordTag(s))}</span><span class="spv-sub-status">${dueNoteFrom(itemFor(s, 'website'))}</span></div>
           ${fileBlock(s, 'logoFile', 'Logo', '', true)}
         </div>`).join('')}` : `
       ${fileBlock(s0, 'logoFile', 'Logo', 'vector or high-resolution PNG')}
