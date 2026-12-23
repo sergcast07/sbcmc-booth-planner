@@ -1077,6 +1077,10 @@ details.spv-or-link summary { width: 100%; cursor: pointer; font-size: 12px; col
 .spv-dot-c { display: inline-block; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; margin: 4px 6px 0 0; }
 .spv-pkg-card em { display: flex !important; align-items: flex-start; }
 .spv-c0 .spv-dot-c { background: #4F8C9C; } .spv-c1 .spv-dot-c { background: #8E5BA3; } .spv-c2 .spv-dot-c { background: #C98A2E; } .spv-c3 .spv-dot-c { background: #4F9460; }
+.skv-session { margin-bottom: 12px; }
+.skv-session-meta { font-size: 13px; color: #5b6670; margin-bottom: 10px; }
+.skv-session input[type=text] { width: 100%; box-sizing: border-box; }
+.skv-wc { float: right; font-weight: 400; font-size: 12px; color: #8a8f98; }
 .spv-for { display: inline-block; font-size: 11px; font-weight: 700; color: var(--navy, #24404A); background: #E9F1F3; border-radius: 10px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; letter-spacing: 0; text-transform: none; }
 .spv-package-row { margin-top: 4px; } .spv-package-row b { margin-right: 6px; }
 .sp-linked-portal { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -18838,6 +18842,7 @@ let speakerPublicRecord = null;
 let speakerPublicChannel = null;
 // Session-only, same reasoning as sponsorPortalJustCompleted above.
 let speakerPortalJustCompleted = false;
+const SKV_SESSION_DUE = 'Friday, January 22';
 
 async function initSpeakerPublicView() {
   document.body.classList.add('speaker-view-mode');
@@ -19009,9 +19014,40 @@ function renderSpeakerPublicView() {
     </div>
   ` : '';
 
+  const breakouts = speakerBreakoutSessions(sp);
+  const fmtWhen = x => {
+    const d = x.sessionDate ? new Date(x.sessionDate + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : (x.day || '');
+    const t = x.timeSlot ? new Date('2000-01-01T' + x.timeSlot).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
+    return [d, t].filter(Boolean).join(' · ') || 'Time to be announced';
+  };
+  const sessionsHtml = !breakouts.length ? '' : `
+    <div class="dv-section" id="skv-sessions">
+      <div class="dv-section-title">Your Breakout Session${breakouts.length > 1 ? 's' : ''}</div>
+      <p class="sp-sub sp-sub-wrap">Attendees will choose their breakouts from these descriptions when they sign up, so a clear, specific description really helps the right people find your session. Please aim for <b>75–150 words</b>: what you’ll cover, who it’s for and what attendees will walk away with. Please complete this by <b>${SKV_SESSION_DUE}</b>.</p>
+      ${breakouts.map(x => {
+        const k = f => 'session.' + x.id + '.' + f;
+        const v = f => portalStagedSpeakerValue(sp, k(f), x[f] || '');
+        const desc = v('description');
+        const words = desc.trim() ? desc.trim().split(/\s+/).length : 0;
+        return `
+        <div class="spv-file-block skv-session">
+          <div class="skv-session-meta"><span class="spv-for">${escapeHtml(x.track)}</span> ${escapeHtml(fmtWhen(x))}${x.room ? ' · Room ' + escapeHtml(x.room) : ''}</div>
+          <label class="spv-field">Session title${pendingTag(k('title'))}
+            <input type="text" value="${escapeHtml(/^(session title:?\s*)?tbd$|^panel: topic tbd$/i.test(v('title')) ? '' : v('title'))}" placeholder="${escapeHtml(v('title') || 'Your session title')}" onchange="portalUpdateSpeakerSession('${sp.id}', '${x.id}', 'title', this.value)">
+          </label>
+          <label class="spv-field">Session description${pendingTag(k('description'))} <span class="skv-wc">${words ? words + ' words' : ''}</span>
+            <textarea class="spv-textarea" rows="6" placeholder="What will you cover? Who is it for? What will attendees take home and put into practice?" oninput="this.parentNode.querySelector('.skv-wc').textContent = this.value.trim() ? this.value.trim().split(/\\s+/).length + ' words' : ''" onchange="portalUpdateSpeakerSession('${sp.id}', '${x.id}', 'description', this.value)">${escapeHtml(desc)}</textarea>
+          </label>
+          <label class="spv-field" style="margin-bottom:0;">Best for (optional)${pendingTag(k('audience'))}
+            <input type="text" value="${escapeHtml(v('audience'))}" placeholder="e.g. worship pastors in smaller churches, choir directors, student leaders" onchange="portalUpdateSpeakerSession('${sp.id}', '${x.id}', 'audience', this.value)">
+          </label>
+        </div>`; }).join('')}
+    </div>`;
+
   document.getElementById('skv-body').innerHTML = `
     ${riderBannerHtml}
     ${pendingCount > 0 ? `<div class="spv-pending-banner">Thanks! Our team will take a quick look at your update${pendingCount === 1 ? '' : 's'} shortly.</div>` : ''}
+    ${sessionsHtml}
     ${hotelInfoHtml}
 
     <div class="dv-section">
@@ -19098,9 +19134,22 @@ const SPEAKER_PENDING_FIELD_MAP = {
   contactPhone: { label: 'Contact Phone', apply: (sp, v) => { sp.contactPhone = v; } },
   publicNotes: { label: 'Notes for the Conference Team', apply: (sp, v) => { sp.data.publicNotes = v; } }
 };
+// Breakout sessions edited on the artist page are staged as session.<sessionId>.<field>.
+const SPEAKER_SESSION_FIELDS = { title: 'Session title', description: 'Session description', audience: 'Who the session is for' };
+function speakerSessionKeyParts(key) {
+  const m = /^session\.([^.]+)\.(title|description|audience)$/.exec(key);
+  return m ? { sid: m[1], field: m[2] } : null;
+}
+// The breakout sessions a leader should describe: real sessions with a track, not track-lead
+// placeholders or main-stage appearances (worship sets, concerts) that carry no track.
+function speakerBreakoutSessions(sp) {
+  return (sp.data.sessions || []).filter(x => !x.isTrackLead && (x.track || '').trim());
+}
 function speakerPendingFieldLabel(key) {
   const map = SPEAKER_PENDING_FIELD_MAP[key];
   if (map) return map.label;
+  const sk = speakerSessionKeyParts(key);
+  if (sk) return SPEAKER_SESSION_FIELDS[sk.field];
   if (key.indexOf('materials.') === 0) return MATERIAL_ITEM_LABELS[key.slice('materials.'.length)] || key;
   return key;
 }
@@ -19109,6 +19158,8 @@ function speakerLiveFieldValue(sp, key) {
   if (key === 'contactEmail') return sp.contactEmail;
   if (key === 'contactPhone') return sp.contactPhone;
   if (key === 'publicNotes') return sp.data.publicNotes || '';
+  const sk = speakerSessionKeyParts(key);
+  if (sk) { const x = (sp.data.sessions || []).find(y => y.id === sk.sid); return x ? (x[sk.field] || '') : ''; }
   if (key.indexOf('materials.') === 0) return (sp.data.materials || {})[key.slice('materials.'.length)] || null;
   return undefined;
 }
@@ -19459,6 +19510,10 @@ function approveSpeakerPendingChange(id, key) {
     // The bio lives in one place (Overview); an approved session description fills the sessions that don't have one yet
     if (itemKey === 'bio' && typeof pending.new === 'string') sp.data.bio = pending.new;
     if (itemKey === 'sessionDescription' && typeof pending.new === 'string' && pending.new.trim()) (sp.data.sessions || []).forEach(x => { if (!x.isTrackLead && !(x.description || '').trim()) x.description = pending.new; });
+  } else if (speakerSessionKeyParts(key)) {
+    const sk = speakerSessionKeyParts(key);
+    const x = (sp.data.sessions || []).find(y => y.id === sk.sid);
+    if (x) x[sk.field] = pending.new;
   } else {
     const map = SPEAKER_PENDING_FIELD_MAP[key];
     if (!map) return;
@@ -19504,6 +19559,7 @@ function rejectAllSpeakerPendingChanges(id) {
 // Only used by the public portal's own onclick handlers -- admin edits keep using the direct
 // updateSpeaker* functions, unaffected by any of this.
 function portalUpdateSpeakerNotes(id, value) { stageSpeakerChange(id, 'publicNotes', value); }
+function portalUpdateSpeakerSession(id, sid, field, value) { stageSpeakerChange(id, 'session.' + sid + '.' + field, (value || '').trim()); }
 // Text-type checklist items (bio, session description) -- see MATERIAL_ITEM_TYPES. Stores the
 // typed string directly under materials.<key>, staged through the exact same pendingChanges
 // path as a file upload; the generic approve/reject/cleanup logic doesn't care that the value
