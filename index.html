@@ -17349,8 +17349,29 @@ let applicantPageState = {
 // The Collegiate Worship Collective form's own "School Attended" answer, trimmed -- the same
 // raw field schoolLocation() already reads for the location column, reused here as the single
 // source of truth for what counts as an applicant's school.
-function applicantSchoolName(a) {
+// Staff can correct the school name (data.schoolOverride) so one student's spelling matches
+// classmates' -- the student's own answer stays untouched in data.raw and still shows under
+// Submitted Answers. The sync merges into data rather than replacing it, so the edit survives.
+function applicantFormSchoolName(a) {
   return ((a.data.raw || {})['School Attended'] || '').trim();
+}
+function applicantSchoolName(a) {
+  const o = (a.data.schoolOverride || '').trim();
+  return o || applicantFormSchoolName(a);
+}
+function updateApplicantSchool(id, value) {
+  const a = resolveApplicantForEdit(id); if (!a) return;
+  const v = String(value || '').replace(/\s+/g, ' ').trim();
+  if (!v || v === applicantFormSchoolName(a)) delete a.data.schoolOverride;
+  else a.data.schoolOverride = v;
+  pushApplicant(a);
+  refreshApplicantsAll();
+  toast(v && v !== applicantFormSchoolName(a) ? 'University set to "' + v + '".' : 'University reset to their form answer.');
+}
+function cwcSchoolOptionsHTML() {
+  const names = new Set();
+  applicants.forEach(x => { if (x.groupId === PROGRAM_PAGES.cwc.groupId) { const n = applicantSchoolName(x); if (n) names.add(n); } });
+  return [...names].sort((x, y) => x.localeCompare(y)).map(n => '<option value="' + escapeHtml(n) + '"></option>').join('');
 }
 
 function makeApplicantId() { return 'ap_' + Date.now() + '_' + Math.floor(Math.random() * 10000); }
@@ -17738,7 +17759,7 @@ function schoolLocation(schoolName) {
 // this falls back to the best-effort lookup above for that program.
 function applicantRowLocationValue(a) {
   const raw = a.data.raw || {};
-  return raw['City and State of Church You Attend'] || schoolLocation(raw['School Attended']);
+  return raw['City and State of Church You Attend'] || schoolLocation(applicantSchoolName(a));
 }
 // Payment/submission bookkeeping -- real, but not something staff reviewing an application
 // needs to see up front. Tucked under a collapsed "Payment & submission details" instead of
@@ -17799,6 +17820,7 @@ function applicantDetailHTML(a) {
           <div class="sp-field"><label for="ap-email-${a.id}">Email</label><input id="ap-email-${a.id}" type="email" value="${escapeHtml(a.email)}" onchange="updateApplicantSimple('${a.id}','email',this.value)"></div>
           <div class="sp-field"><label for="ap-phone-${a.id}">Phone</label><input id="ap-phone-${a.id}" type="text" value="${escapeHtml(a.phone)}" onchange="updateApplicantSimple('${a.id}','phone',this.value)"></div>
           <div class="sp-field"><label for="ap-group-${a.id}">Program</label><select id="ap-group-${a.id}" onchange="updateApplicantSimple('${a.id}','groupId',this.value)">${orderedApplicantGroups().map(gr => `<option value="${gr.id}" ${a.groupId === gr.id ? 'selected' : ''}>${escapeHtml(gr.name)}</option>`).join('')}</select></div>
+          ${programKey === 'cwc' ? `<div class="sp-field" style="grid-column:1/-1;"><label for="ap-school-${a.id}">University</label><input id="ap-school-${a.id}" type="text" list="ap-school-list-${a.id}" placeholder="Pick or type a school" value="${escapeHtml(applicantSchoolName(a))}" onchange="updateApplicantSchool('${a.id}',this.value)"><datalist id="ap-school-list-${a.id}">${cwcSchoolOptionsHTML()}</datalist>${a.data.schoolOverride ? `<div class="sp-sub sp-sub-wrap">Edited. On their form: “${escapeHtml(applicantFormSchoolName(a)) || '—'}” <button class="sp-mini-btn" onclick="updateApplicantSchool('${a.id}','')">Use form answer</button></div>` : ''}</div>` : ''}
           </div>
         </fieldset>
         <fieldset class="sp-fieldset">
