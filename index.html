@@ -668,8 +668,8 @@ if (/[?&]view=checkin(&|$)/.test(location.search)) document.title = 'SBCMC Check
   .msh-row { display: flex; gap: 8px; }
   .msh-row input { flex: 1; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; font-family: inherit; }
   .msh-shift { border: 1px solid var(--line); border-left: 4px solid var(--teal-deep); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; background: #fff; }
-  .msh-shift b { display: block; font-size: 15px; color: var(--ink); }
-  .msh-shift span { display: block; font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+  .msh-shift > b { display: block; font-size: 15px; color: var(--ink); }
+  .msh-shift > span { display: block; font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
   .vmap { position: relative; margin: 8px 0 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
   .vmap img { display: block; width: 100%; height: auto; }
   .vmap-pin { position: absolute; width: 26px; height: 26px; margin: -26px 0 0 -13px; pointer-events: none; }
@@ -681,6 +681,40 @@ if (/[?&]view=checkin(&|$)/.test(location.search)) document.title = 'SBCMC Check
   #vmap-picker { position: fixed; inset: 0; background: rgba(20,30,35,.55); z-index: 9999; display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 30px 12px; }
   #vmap-picker .vmp-card { background: #fff; border-radius: 12px; max-width: 980px; width: 100%; padding: 16px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
   #vmap-picker .vmap { cursor: crosshair; }
+  .vm-map { margin-top: 6px; }
+  .vm-view { position: relative; overflow: hidden; aspect-ratio: 1800 / 1198; background: #f3f2ee; border: 1px solid var(--line); border-radius: 8px; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .vm-view.vm-pick { cursor: crosshair; }
+  .vm-layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; }
+  .vm-base { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  .vm-ov { position: absolute; transform-origin: 50% 50%; pointer-events: none; }
+  .vm-svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .vm-marks { position: absolute; inset: 0; pointer-events: none; }
+  .vm-mk { position: absolute; transform: translate(-50%, -50%); }
+  .vm-mk.vm-top { z-index: 2; }
+  .vm-am { width: 18px; height: 18px; border-radius: 4px; background: #1f4fb0; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .vm-am.vm-el { background: #2b2b2b; }
+  .vm-dest { width: 18px; height: 18px; border-radius: 50%; background: #2C4A35; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); margin: 0 auto; }
+  .vm-dest-label { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); white-space: nowrap; background: #2C4A35; color: #fff; font: 700 12px/1.2 'Inter', sans-serif; padding: 3px 7px; border-radius: 10px; }
+  .vm-ctl { display: flex; gap: 6px; margin-top: 6px; }
+  .vm-ctl button, .vm-lvbtns button { border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 4px 12px; font: 600 13px 'Inter', sans-serif; cursor: pointer; color: var(--ink); }
+  .vm-lvbtns { display: inline-flex; gap: 6px; }
+  .vm-lvbtns button.on { background: #2C4A35; border-color: #2C4A35; color: #fff; }
+  .vm-dir { margin-top: 6px; }
+  .vm-head b { display: block; font-size: 15px; color: var(--ink); }
+  .vm-head span, .vm-meta { font-size: 13px; color: var(--ink-soft); }
+  .vm-opts { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0; font-size: 13.5px; }
+  .vm-opts label { max-width: 100%; }
+  .vm-opts select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; margin-left: 4px; max-width: 100%; }
+  .vm-opts > label:first-child select { display: block; width: 100%; margin: 4px 0 0; }
+  .vm-sf { display: flex; align-items: center; gap: 6px; }
+  .vm-sf input { width: 16px; height: 16px; margin: 0; }
+  .vm-steps { margin: 6px 0 10px; padding-left: 22px; font-size: 14px; line-height: 1.45; }
+  .vm-steps li { margin: 3px 0; }
+  .vm-leg { margin: 10px 0 14px; }
+  .vm-leg-head { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+  .vm-leg-head span:last-child { color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vm-lvl { width: 22px; height: 22px; border-radius: 4px; color: #fff; font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .vm-note { font-size: 14px; color: var(--ink-soft); padding: 6px 0; }
   .msh-day { font-family: var(--font-display); color: var(--teal-deep); font-size: 17px; margin: 16px 0 8px; }
   .vol-people { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
   .vol-person { display: inline-flex; align-items: center; gap: 4px; background: var(--teal-pale); color: var(--teal-deep); border-radius: 99px; padding: 3px 4px 3px 10px; font-size: 12.5px; font-weight: 600; }
@@ -26167,6 +26201,9 @@ function exportSpeakersCSV(sortValue) {
 // marker (VOLUNTEER, STAFF...) and no QR, since they aren't scanned at booths. Tables come from
 // sbcmc-volunteers.sql, all scoped by conference_year.
 const VOL_BADGE_TYPES = ['Volunteer', 'Staff', 'Security', 'Media', 'Medical', 'Hospitality'];
+// Volunteers wear generic (unnamed) badges for 2027, so only the other badge types get name badges printed.
+const VOL_GENERIC_BADGE_TYPES = ['Volunteer'];
+function volPrintable(p) { return !VOL_GENERIC_BADGE_TYPES.includes(p.badge_type || 'Volunteer'); }
 const VOL_PRINT_KEY = 'sbcmc-volunteer-print-to';
 let volState = { year: null, loading: false, missing: false, people: [], shifts: [], assigns: [], sub: 'people',
   q: '', type: '', editing: null, editingShift: null, importRows: null, busy: false };
@@ -26198,7 +26235,8 @@ async function loadVolunteers() {
   volState.reportAddress = (st && st.data && st.data.report_address) || '';
   volState.reportInstructions = (st && st.data && st.data.report_instructions) || '';
   volState.entranceUrl = (st && st.data && st.data.entrance_map_url) || '';
-  volState.checkin = st && st.data && st.data.checkin_map && st.data.checkin_x != null ? { map: st.data.checkin_map, x: +st.data.checkin_x, y: +st.data.checkin_y } : null;
+  volState.checkin = st && st.data && st.data.checkin_map ? { map: st.data.checkin_map, x: st.data.checkin_x == null ? null : +st.data.checkin_x, y: st.data.checkin_y == null ? null : +st.data.checkin_y } : null;
+  if (!vmData) vmLoad().then(() => { if (!volState.editingShift && !volState.editing && document.getElementById('volunteer-view-body')) renderVolunteerView(); }).catch(() => {});
   volState.year = y;
 }
 
@@ -26226,11 +26264,11 @@ function volPeopleHtml() {
   const edit = volCanEdit();
   const types = Array.from(new Set(VOL_BADGE_TYPES.concat(volState.people.map(p => p.badge_type)))).filter(Boolean);
   const list = volFiltered();
-  const unprinted = list.filter(p => !p.badge_printed_at);
+  const unprinted = list.filter(p => !p.badge_printed_at && volPrintable(p));
   const counts = types.map(t => [t, volState.people.filter(p => p.badge_type === t).length]).filter(c => c[1]);
   let html = '<div class="vol-stats">' + '<div><b>' + volState.people.length + '</b>people</div>'
     + counts.map(c => '<div><b>' + c[1] + '</b>' + escapeHtml(c[0]) + '</div>').join('')
-    + '<div><b>' + volState.people.filter(p => !p.badge_printed_at).length + '</b>badges to print</div>'
+    + (volState.people.some(p => !p.badge_printed_at && volPrintable(p)) ? '<div><b>' + volState.people.filter(p => !p.badge_printed_at && volPrintable(p)).length + '</b>name badges to print</div>' : '')
     + (volState.tshirts ? '<div title="' + volAttr(VOL_TSHIRT_SIZES.map(z => z + ': ' + volState.people.filter(p => p.tshirt_size === z).length).filter(x => !/: 0$/.test(x)).join(', ') || 'No sizes yet') + '"><b>'
       + volState.people.filter(p => p.tshirt_size).length + '</b>shirt sizes in' + (volState.people.some(p => p.tshirt_size) ? ' · ' + escapeHtml(VOL_TSHIRT_SIZES.map(z => [z, volState.people.filter(p => p.tshirt_size === z).length]).filter(c => c[1]).map(c => c[0] + ' ' + c[1]).join(', ')) : '') + '</div>' : '')
     + '</div>';
@@ -26241,8 +26279,8 @@ function volPeopleHtml() {
     + '<button class="sp-add-btn vol-ghost" onclick="volExportPeople()">Export CSV</button></div>';
   if (volState.importRows) html += volImportHtml();
   if (volState.editing) html += volFormHtml();
-  html += '<div class="vol-printbar"><span>Badges print on <b>' + escapeHtml(volPrintTo() === 'here' ? 'this computer' : volPrintTo()) + '</b> <button class="vol-link" onclick="volChoosePrinter()">change</button></span>'
-    + (unprinted.length ? '<button class="sp-add-btn" onclick="volPrintBadges(volFiltered().filter(p => !p.badge_printed_at).map(p => p.id))">Print ' + unprinted.length + ' new badge' + (unprinted.length === 1 ? '' : 's') + '</button>' : '<span class="hint">Every badge in this list has been printed.</span>') + '</div>';
+  if (list.some(volPrintable)) html += '<div class="vol-printbar"><span>Badges print on <b>' + escapeHtml(volPrintTo() === 'here' ? 'this computer' : volPrintTo()) + '</b> <button class="vol-link" onclick="volChoosePrinter()">change</button></span>'
+    + (unprinted.length ? '<button class="sp-add-btn" onclick="volPrintBadges(volFiltered().filter(p => !p.badge_printed_at && volPrintable(p)).map(p => p.id))">Print ' + unprinted.length + ' new badge' + (unprinted.length === 1 ? '' : 's') + '</button>' : '<span class="hint">Every badge in this list has been printed.</span>') + '</div>';
   html += '<div id="vol-list">' + volListHtml(list) + '</div>';
   return html;
 }
@@ -26261,8 +26299,8 @@ function volListHtml(list) {
       + (p.emergency_name || p.emergency_phone ? '<div class="vol-avail">Emergency: ' + escapeHtml(p.emergency_name || '') + (p.emergency_relationship ? ' (' + escapeHtml(p.emergency_relationship) + ')' : '')
         + (p.emergency_phone ? ' · ' + escapeHtml(p.emergency_phone) : '') + '</div>' : '<div class="vol-avail" style="color:#a52620;">No emergency contact</div>') + '</td>'
       + '<td data-label="Shifts">' + volShiftCount(p.id) + '</td>'
-      + '<td data-label="Badge printed">' + (p.badge_printed_at ? escapeHtml(new Date(p.badge_printed_at).toLocaleDateString([], { month: 'short', day: 'numeric' })) : '<span class="hint">Not yet</span>') + '</td>'
-      + '<td class="vol-actions"><button class="vol-link" onclick="volPrintBadges([\'' + p.id + '\'])">' + (p.badge_printed_at ? 'Reprint' : 'Print') + '</button>'
+      + '<td data-label="Badge printed">' + (!volPrintable(p) ? '<span class="hint">Generic badge</span>' : p.badge_printed_at ? escapeHtml(new Date(p.badge_printed_at).toLocaleDateString([], { month: 'short', day: 'numeric' })) : '<span class="hint">Not yet</span>') + '</td>'
+      + '<td class="vol-actions">' + (volPrintable(p) ? '<button class="vol-link" onclick="volPrintBadges([\'' + p.id + '\'])">' + (p.badge_printed_at ? 'Reprint' : 'Print') + '</button>' : '')
       + (edit ? '<button class="vol-link" onclick="volEdit(\'' + p.id + '\')">Edit</button>' : '') + '</td></tr>').join('')
     + '</tbody></table></div>';
 }
@@ -26394,80 +26432,341 @@ function volContactHtml(c) {
   return 'email <a href="mailto:' + volAttr(email) + '">' + escapeHtml(email) + '</a>'
     + (phone ? ' or call <a href="tel:' + volAttr(phone.replace(/[^\d+]/g, '')) + '">' + escapeHtml(phone) + '</a>' : '');
 }
-// Floor plans volunteers can be pointed to: the venue's built-in maps (images ship with the site).
-function volPinMaps() {
-  return (typeof BUILTIN_MAP_ORDER !== 'undefined' ? BUILTIN_MAP_ORDER : []).filter(k => BUILTIN_MAPS[k] && BUILTIN_MAP_IMGS[k])
-    .map(k => ({ key: k, label: BUILTIN_MAPS[k].label, img: BUILTIN_MAP_IMGS[k] }));
+// ---- Venue map: the SBCMC app's own connected floor maps and walking routes ----
+// /venue-maps/sbcmc-map.js is the app's lib/floorMaps.ts + lib/walkRoute.ts (+ walkGraphDefault) compiled
+// for the web, unchanged, with the app's map images beside it (see venue-maps/README.md to rebuild). The
+// rooms, the walking network and the restroom/elevator markers are read live from the app's database the
+// same way the app reads them, so a route here is the route the app draws.
+// A spot is saved as map_key: 'room:<area id>::<pin id>' (an app room), 'L1'/'L2' + x/y (a point on that
+// level's campus map, fractions), or 'node:<walk node id>' (an entrance).
+const VM_APP_URL = 'https://bayjdaraeiwsujbolfdb.supabase.co';
+const VM_APP_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJheWpkYXJhZWl3c3VqYm9sZmRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2MjQxODcsImV4cCI6MjA5NjIwMDE4N30.XzAum7ZLY30EfYrsJvbRVad0M6wvTTbXL69wgA3jztk'; // the app's public (anon) key, the same one shipped in the app
+const VM_PRIMARY = '#2C4A35', VM_SECONDARY = '#B5853A'; // the app's theme colors (constants/theme.ts)
+let vmData = null, vmLoading = null;
+function vmLoad() {
+  if (vmData) return Promise.resolve(vmData);
+  if (vmLoading) return vmLoading;
+  vmLoading = (async () => {
+    if (!window.SBCMCMap) await new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = '/venue-maps/sbcmc-map.js?v=1'; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+    });
+    const M = window.SBCMCMap;
+    const h = { apikey: VM_APP_KEY, Authorization: 'Bearer ' + VM_APP_KEY };
+    const get = path => fetch(VM_APP_URL + '/rest/v1/' + path, { headers: h }).then(r => r.ok ? r.json() : []).catch(() => []);
+    const [cfg, areas] = await Promise.all([get('app_config?select=key,value&key=in.(walk_graph,map_amenities)'), get('venue_areas?select=id,name,hotspots')]);
+    const val = k => { const r = (cfg || []).find(c => c.key === k); return r ? (typeof r.value === 'string' ? r.value : JSON.stringify(r.value)) : null; };
+    const graph = M.parseWalkGraph(val('walk_graph')) || M.DEFAULT_WALK_GRAPH;
+    const amenities = vmParseAmenities(val('map_amenities')) || M.AMENITIES;
+    // Same as the app's elevatorsOf() (lib/amenities.ts).
+    const elevators = ['1', '2'].flatMap(level => (amenities[level] || []).filter(m => m.kind === 'elevator')
+      .map(m => ({ level, x: m.x, y: m.y, name: m.label.replace(/^Elevator(, )?/, '') || undefined })));
+    // Same as the app's roomOptions() (lib/startPoint.ts): every pin on the connected floor maps.
+    const rooms = (Array.isArray(areas) ? areas : []).filter(a => M.pinLevel(a.id)).flatMap(a => (a.hotspots || [])
+      .filter(p => p && p.id && p.label && typeof p.x === 'number')
+      .map(p => ({ key: 'room:' + a.id + M.STITCH_SEP + p.id, label: p.label, sub: a.name })))
+      .sort((x, y) => x.label.localeCompare(y.label, undefined, { numeric: true }));
+    vmData = { M, graph, amenities, elevators, areas: Array.isArray(areas) ? areas : [], rooms, entrances: M.entrances(graph) };
+    return vmData;
+  })();
+  vmLoading.catch(() => { vmLoading = null; });
+  return vmLoading;
 }
-function volPinMap(key) { return volPinMaps().find(m => m.key === key) || null; }
-function volMapLabel(key) { const m = volPinMap(key); return m ? m.label : ''; }
-// A floor plan with one pin; x/y are fractions of the image.
-function volMapHtml(key, x, y, caption, extraAttrs) {
-  const m = volPinMap(key);
-  if (!m) return '';
-  return '<div class="vmap"' + (extraAttrs || '') + '><img src="' + volAttr(m.img) + '" alt="' + volAttr(m.label + ' floor plan') + '" draggable="false">'
-    + (x != null ? '<span class="vmap-pin" style="left:' + (x * 100).toFixed(3) + '%;top:' + (y * 100).toFixed(3) + '%;"></span>' : '') + '</div>'
-    + '<div class="vmap-cap">' + escapeHtml(m.label) + (caption ? ' · ' + escapeHtml(caption) : '') + '</div>';
+// Same as the app's parse() in lib/amenities.ts.
+function vmParseAmenities(raw) {
+  try {
+    const v = JSON.parse(raw || '');
+    if (!v || !Array.isArray(v['1']) || !Array.isArray(v['2'])) return null;
+    const lvl = list => list.filter(m => m && (m.kind === 'restroom' || m.kind === 'elevator') && typeof m.x === 'number' && typeof m.y === 'number')
+      .map(m => ({ key: String(m.id), x: m.x, y: m.y, kind: m.kind, label: (m.kind === 'elevator' ? 'Elevator' : 'Restrooms') + (m.name ? ', ' + m.name : '') }));
+    return { '1': lvl(v['1']), '2': lvl(v['2']) };
+  } catch (e) { return null; }
 }
+function vmKeyValid(key) { return typeof key === 'string' && /^(room:.+|L[12]|node:.+)$/.test(key); }
+function vmAreaAt(d, level, x, y) {
+  const b = (d.M.STITCH[level] || []).find(s => { const r = d.M.stitchRect(s); return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; });
+  return b ? b.id : undefined;
+}
+// A saved spot -> a route place the app's findRoute() takes (+ where to draw it). Rooms resolve the way the
+// app's directions screen does (roomPlace in app/directions.tsx).
+function vmPlace(d, key, x, y, label) {
+  if (!d || !vmKeyValid(key)) return null;
+  const M = d.M;
+  if (key.startsWith('room:')) {
+    const [areaId, pinId] = key.slice(5).split(M.STITCH_SEP);
+    const level = M.pinLevel(areaId);
+    const b = level ? M.STITCH[level].find(s => s.id === areaId && !s.noPins) : null;
+    const h = ((d.areas.find(a => a.id === areaId) || {}).hotspots || []).find(p => p.id === pinId);
+    if (!level || !b || !h || typeof h.x !== 'number') return null;
+    return Object.assign({ kind: 'point', level, label: label || h.label, areaId }, M.stitchPoint(b, h.x, h.y));
+  }
+  if (key.startsWith('node:')) {
+    const n = d.graph.nodes.find(z => z.id === key.slice(5));
+    return n ? { kind: 'node', id: n.id, level: n.level, x: n.x, y: n.y, label: label || n.entrance || n.id } : null;
+  }
+  if (x == null || y == null) return null;
+  const level = key.slice(1);
+  return { kind: 'point', level, x: +x, y: +y, label: label || 'Level ' + level, areaId: vmAreaAt(d, level, +x, +y) };
+}
+function vmSpotName(key, x, y) {
+  if (!vmKeyValid(key)) return '';
+  if (!vmData) return 'a spot on the venue map';
+  const p = vmPlace(vmData, key, x, y);
+  if (!p) return 'a spot that’s no longer on the venue map';
+  if (key.startsWith('room:')) { const r = vmData.rooms.find(z => z.key === key); return p.label + (r && r.sub && r.sub !== p.label ? ' (' + r.sub + ')' : '') + ', Level ' + p.level; }
+  return 'a spot on Level ' + p.level;
+}
+function vmStepFree() { try { return localStorage.getItem('sbcmc-step-free') === '1'; } catch (e) { return false; } }
+function vmSetStepFree(on) { try { localStorage.setItem('sbcmc-step-free', on ? '1' : '0'); } catch (e) {} }
+
+// One floor of the map, like the app's InteractiveMap: the level's campus map with every building's plan laid
+// on it (the buildings in focus in color, the rest gray), restrooms and elevators, a walking route, a pin.
+// Drag to move, pinch / ctrl-scroll / the buttons to zoom. opts: level, focusAreas, route {points,start,end},
+// dest {x,y,label}, focus {x,y,w,h}, onPick(pt) (picker only).
+let vmSeq = 0; const vmMaps = {};
+function vmMapHtml(opts) { const id = 'vmm' + (++vmSeq); vmMaps[id] = opts; return '<div class="vm-map" id="' + id + '"></div>'; }
+function vmMountAll(root) { (root || document).querySelectorAll('.vm-map:not([data-on])').forEach(el => { if (vmMaps[el.id] && vmData) vmMount(el, vmMaps[el.id]); }); }
+const VM_ICON = {
+  restroom: '<svg viewBox="0 0 24 24" width="14" height="14" fill="#fff"><circle cx="7" cy="4" r="2"/><path d="M5 7h4l1 7H8.5v7h-3v-7H4z"/><circle cx="17" cy="4" r="2"/><path d="M15 7h4l2 8h-2.5v6h-3v-6H13z"/></svg>',
+  elevator: '<svg viewBox="0 0 24 24" width="14" height="14" fill="#fff"><path d="M8 3l4 5H4zM8 21l4-5H4z"/><circle cx="17" cy="6" r="2"/><path d="M15 9h4v6h-1v6h-2v-6h-1z"/></svg>'
+};
+function vmMount(el, o) {
+  el.setAttribute('data-on', '1');
+  const d = vmData, M = d.M, W = M.CAMPUS_SIZE.w, H = M.CAMPUS_SIZE.h, lvl = o.level;
+  const floor = M.CAMPUS_LEVELS.find(l => l.key === lvl) || M.CAMPUS_LEVELS[0];
+  const stitch = M.STITCH[lvl] || [];
+  const focusAreas = (o.focusAreas || []).filter(Boolean);
+  const inColor = stitch.some(b => focusAreas.includes(b.id));
+  const pct = (v, t) => (v / t * 100).toFixed(4) + '%';
+  let layer = '<img class="vm-base" src="' + floor.source + '" alt="" draggable="false">';
+  stitch.forEach(b => {
+    const color = !inColor || focusAreas.includes(b.id), w = b.pw * b.scale, h = b.ph * b.scale;
+    layer += '<img class="vm-ov" draggable="false" alt="" src="' + (color ? b.color : b.gray) + '" style="left:' + pct(b.cx - w / 2, W) + ';top:' + pct(b.cy - h / 2, H)
+      + ';width:' + pct(w, W) + ';height:' + pct(h, H) + ';transform:rotate(' + b.rotate + 'deg)">';
+  });
+  const r = o.route && o.route.points && o.route.points.length ? o.route : null;
+  if (r) {
+    const pts = r.points.map(p => (p.x * W).toFixed(1) + ',' + (p.y * H).toFixed(1)).join(' ');
+    const a = r.points[0], z = r.points[r.points.length - 1];
+    layer += '<svg class="vm-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">'
+      + '<polyline class="vm-casing" points="' + pts + '" fill="none" stroke="#fff" stroke-linejoin="round" stroke-linecap="round"/>'
+      + '<polyline class="vm-line" points="' + pts + '" fill="none" stroke="' + VM_SECONDARY + '" stroke-linejoin="round" stroke-linecap="round"/>'
+      + '<circle class="vm-dot" data-r="8" cx="' + a.x * W + '" cy="' + a.y * H + '" fill="' + (r.start === 'start' ? VM_PRIMARY : VM_SECONDARY) + '" stroke="#fff"/>'
+      + (r.end === 'stairs' ? '<circle class="vm-dot" data-r="7" cx="' + z.x * W + '" cy="' + z.y * H + '" fill="' + VM_SECONDARY + '" stroke="#fff"/>' : '')
+      + '</svg>';
+  }
+  const marks = (d.amenities[lvl] || []).map(m => ({ x: m.x, y: m.y, html: '<div class="vm-am' + (m.kind === 'elevator' ? ' vm-el' : '') + '" title="' + volAttr(m.label) + '">' + VM_ICON[m.kind] + '</div>' }));
+  if (o.dest && o.dest.x != null) marks.push({ x: o.dest.x, y: o.dest.y, top: true, html: '<div class="vm-dest"></div>' + (o.dest.label ? '<div class="vm-dest-label">' + escapeHtml(o.dest.label) + '</div>' : '') });
+  el.innerHTML = '<div class="vm-view' + (o.onPick ? ' vm-pick' : '') + '"><div class="vm-layer">' + layer + '</div><div class="vm-marks">'
+    + marks.map((m, i) => '<div class="vm-mk' + (m.top ? ' vm-top' : '') + '" data-i="' + i + '">' + m.html + '</div>').join('') + '</div></div>'
+    + '<div class="vm-ctl"><button type="button" data-z="1" aria-label="Zoom in">+</button><button type="button" data-z="-1" aria-label="Zoom out">−</button>'
+    + '<button type="button" data-z="0">Whole floor</button></div>';
+  const view = el.querySelector('.vm-view'), lay = el.querySelector('.vm-layer'), mkEls = [...el.querySelectorAll('.vm-mk')];
+  const MAX = 6;
+  let s = 1, tx = 0, ty = 0;
+  const size = () => ({ w: view.clientWidth || 1, h: view.clientHeight || 1 });
+  const clamp = () => {
+    const { w, h } = size();
+    s = Math.min(MAX, Math.max(1, s));
+    tx = Math.min(0, Math.max(w - w * s, tx)); ty = Math.min(0, Math.max(h - h * s, ty));
+  };
+  const apply = () => {
+    clamp();
+    const { w, h } = size();
+    lay.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+    const unit = W / (w * s); // map pixels per screen pixel, so lines and dots keep their size on screen
+    el.querySelectorAll('.vm-casing').forEach(p => p.setAttribute('stroke-width', 9 * unit));
+    el.querySelectorAll('.vm-line').forEach(p => { p.setAttribute('stroke-width', 5 * unit); p.setAttribute('stroke-dasharray', 0.1 * unit + ' ' + 10 * unit); });
+    el.querySelectorAll('.vm-dot').forEach(c => { c.setAttribute('r', +c.dataset.r * unit); c.setAttribute('stroke-width', 3 * unit); });
+    mkEls.forEach(e => { const m = marks[+e.dataset.i]; e.style.left = (tx + m.x * w * s) + 'px'; e.style.top = (ty + m.y * h * s) + 'px'; });
+
+    if (o.onView) o.onView({ s, tx, ty });
+  };
+  const zoomAt = (f, cx, cy) => { const ns = Math.min(MAX, Math.max(1, s * f)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; apply(); };
+  const fit = rect => {
+    const { w, h } = size();
+    if (!rect) { s = 1; tx = ty = 0; apply(); return; }
+    s = Math.min(MAX, Math.max(1, Math.min(1 / rect.w, 1 / rect.h)));
+    tx = w / 2 - (rect.x + rect.w / 2) * w * s; ty = h / 2 - (rect.y + rect.h / 2) * h * s; apply();
+  };
+  el.querySelectorAll('.vm-ctl button').forEach(b => b.onclick = () => {
+    const z = +b.dataset.z, { w, h } = size();
+    if (z === 0) fit(null); else zoomAt(z > 0 ? 1.6 : 1 / 1.6, w / 2, h / 2);
+  });
+  // Drag to move, two fingers to pinch. touch-action: pan-y keeps one-finger vertical swipes scrolling the page.
+  const pts = new Map(); let moved = false, last = null, pinch = null;
+  view.addEventListener('pointerdown', e => { view.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; last = { x: e.clientX, y: e.clientY }; pinch = null; });
+  view.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const rc = view.getBoundingClientRect();
+    if (pts.size === 2) {
+      const [p, q] = [...pts.values()], dist = Math.hypot(p.x - q.x, p.y - q.y), mid = { x: (p.x + q.x) / 2 - rc.left, y: (p.y + q.y) / 2 - rc.top };
+      if (pinch) { zoomAt(dist / pinch.dist, mid.x, mid.y); tx += mid.x - pinch.mid.x; ty += mid.y - pinch.mid.y; apply(); }
+      pinch = { dist, mid }; moved = true; return;
+    }
+    if (!last) return;
+    const dx = e.clientX - last.x, dy = e.clientY - last.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+    tx += dx; ty += dy; last = { x: e.clientX, y: e.clientY }; apply();
+  });
+  const up = e => {
+    const was = pts.has(e.pointerId); pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+    if (was && !moved && o.onPick && e.type === 'pointerup') {
+      const rc = view.getBoundingClientRect(), { w, h } = size();
+      const x = (e.clientX - rc.left - tx) / (w * s), y = (e.clientY - rc.top - ty) / (h * s);
+      if (x >= 0 && x <= 1 && y >= 0 && y <= 1) o.onPick({ x, y });
+    }
+    if (!pts.size) last = null; else last = [...pts.values()][0];
+  };
+  view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+  view.addEventListener('wheel', e => {
+    if (!e.ctrlKey && !e.metaKey) return; // plain scrolling keeps scrolling the page
+    e.preventDefault(); const rc = view.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - rc.left, e.clientY - rc.top);
+  }, { passive: false });
+  const start = () => { if (o.view) { s = o.view.s; tx = o.view.tx; ty = o.view.ty; apply(); } else fit(o.focus || null); };
+  if (view.clientWidth) start(); else requestAnimationFrame(start);
+}
+
+// Walking directions, like the app's directions screen (app/directions.tsx): steps, then a map of each floor
+// the walk uses, zoomed to that part of it. Each block: { to: spot, starts: [{key,x,y,label}], from: key }.
+const vmDirs = {};
+function vmDirHtml(spec) { const id = 'vmd' + (++vmSeq); vmDirs[id] = spec; return '<div class="vm-dir" id="' + id + '"><div class="vm-note">Loading the map…</div></div>'; }
+function vmHydrate(root) {
+  const els = [...(root || document).querySelectorAll('.vm-dir:not([data-on])')].filter(e => !e.closest('details:not([open])'));
+  if (!els.length) return;
+  vmLoad().then(() => els.forEach(e => { e.setAttribute('data-on', '1'); vmDirRender(e.id); }))
+    .catch(() => els.forEach(e => { e.innerHTML = '<div class="vm-note">The map couldn’t load. Please try again in a moment.</div>'; }));
+}
+function vmDirRender(id) {
+  const el = document.getElementById(id), spec = vmDirs[id], d = vmData;
+  if (!el || !spec || !d) return;
+  const M = d.M, to = vmPlace(d, spec.to.key, spec.to.x, spec.to.y, spec.to.label);
+  if (!to) { el.innerHTML = '<div class="vm-note">This spot isn’t on the venue map anymore. Please ask the volunteer coordinator.</div>'; return; }
+  const starts = (spec.starts || []).filter(s => vmPlace(d, s.key, s.x, s.y, s.label))
+    .concat(d.entrances.map(e => ({ key: 'node:' + e.id, label: e.label, sub: 'Level ' + e.level })));
+  // Default start: the first extra start given (check-in, for a shift), else the app's default, the Atrium Entrance.
+  if (!spec.from || !starts.some(s => s.key === spec.from)) {
+    const own = (spec.starts || []).find(s => starts.some(z => z.key === s.key));
+    spec.from = own ? own.key : starts.some(s => s.key === 'node:' + M.DEFAULT_ENTRANCE) ? 'node:' + M.DEFAULT_ENTRANCE : (starts[0] || {}).key;
+  }
+  const st = starts.find(s => s.key === spec.from) || {};
+  const from = vmPlace(d, spec.from, st.x, st.y, st.label);
+  const stepFree = vmStepFree();
+  const walk = from ? M.findRoute(d.graph, from, to, { elevators: d.elevators, stepFree }) : null;
+  const same = from && from.kind === to.kind && Math.abs(from.x - to.x) < 1e-4 && Math.abs(from.y - to.y) < 1e-4;
+  const viaWord = v => v === 'elevator' ? 'elevator' : v === 'escalator' ? 'escalator' : 'stairs';
+  let html = '<div class="vm-head"><b>' + escapeHtml((from ? from.label + ' → ' : '') + to.label) + '</b>'
+    + (walk && !same ? '<span>About ' + walk.minutes + ' min walk' + (walk.legs.length > 1 ? ' · Level ' + walk.legs[0].level + ' to Level ' + walk.legs[walk.legs.length - 1].level : ' · Level ' + walk.legs[0].level)
+      + (!walk.stepFree ? ' · Uses stairs' : stepFree ? ' · Accessible route' : '') + '</span>' : '') + '</div>'
+    + '<div class="vm-opts"><label>Starting from <select onchange="vmDirs[\'' + id + '\'].from = this.value; vmDirRender(\'' + id + '\')">'
+    + starts.map(s => '<option value="' + volAttr(s.key) + '"' + (s.key === spec.from ? ' selected' : '') + '>' + escapeHtml(s.label + (s.sub ? ' (' + s.sub + ')' : '')) + '</option>').join('') + '</select></label>'
+    + '<label class="vm-sf"><input type="checkbox"' + (stepFree ? ' checked' : '') + ' onchange="vmSetStepFree(this.checked); document.querySelectorAll(\'.vm-dir[data-on]\').forEach(e => vmDirRender(e.id))"> Accessible route (elevators, no stairs)</label></div>';
+  if (same) html += '<div class="vm-note">You’re already there.</div>';
+  else if (!walk) html += '<div class="vm-note">' + (stepFree ? 'No accessible route from this starting point. Pick another start, or ask at the Welcome Desk.' : 'No walking route to here yet. Ask at the Welcome Desk.') + '</div>';
+  else {
+    const steps = ['Start at ' + escapeHtml(from.label) + ' <span class="vm-meta">(Level ' + walk.legs[0].level + ')</span>']
+      .concat(walk.legs.slice(0, -1).map(leg => escapeHtml('Follow the line to ' + M.viaPhrase(leg) + ', then ' + (leg.via === 'elevator' ? 'take it' : 'go') + ' '
+        + (Number(leg.toLevel) > Number(leg.level) ? 'up' : 'down') + ' to Level ' + leg.toLevel)))
+      .concat(['Follow the line to ' + escapeHtml(to.label)]);
+    html += '<ol class="vm-steps">' + steps.map(t => '<li>' + t + '</li>').join('') + '</ol>';
+    walk.legs.forEach((leg, i) => {
+      const lastLeg = i === walk.legs.length - 1;
+      const caption = i === 0 && lastLeg ? from.label + ' to ' + to.label : i === 0 ? from.label + ' to the ' + viaWord(leg.via)
+        : lastLeg ? 'From the ' + viaWord(walk.legs[i - 1].via) + ' to ' + to.label : 'Across this floor to the next ' + viaWord(leg.via);
+      const xs = leg.points.map(p => p.x), ys = leg.points.map(p => p.y), pad = 0.04;
+      const fx = Math.min(...xs) - pad, fy = Math.min(...ys) - pad * 1.5;
+      const focus = { x: fx, y: fy, w: Math.max(...xs) - fx + pad, h: Math.max(...ys) - fy + pad * 1.5 };
+      const lp = leg.points[leg.points.length - 1];
+      html += '<div class="vm-leg"><div class="vm-leg-head"><span class="vm-lvl" style="background:' + (M.LEVEL_COLOR[leg.level] || '#5d6270') + '">' + leg.level + '</span><b>Level ' + leg.level + '</b><span>' + escapeHtml(caption) + '</span></div>'
+        + vmMapHtml({ level: leg.level, focusAreas: [from.areaId, to.areaId], route: { points: leg.points, start: i === 0 ? 'start' : 'stairs', end: lastLeg ? 'end' : 'stairs' },
+          dest: lastLeg ? { x: lp.x, y: lp.y, label: to.label } : null, focus }) + '</div>';
+    });
+  }
+  el.innerHTML = html;
+  vmMountAll(el);
+}
+
 // "Where to go" box for the public pages; o = volunteer_signup_options() result.
 function volWhereHtml(o) {
   if (!o) return '';
   const addr = o.report_address || o.venue_name || '';
-  if (!addr && !o.report_instructions && !o.entrance_map_url && !o.checkin) return '';
+  const ck = o.checkin && vmKeyValid(o.checkin.map) ? o.checkin : null;
+  if (!addr && !o.report_instructions && !o.entrance_map_url && !ck) return '';
   const map = o.entrance_map_url || (addr ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr) : '');
   return '<div class="vsu-section"><h2>Where to go</h2>'
     + (addr ? '<p style="margin:0 0 6px;"><b>' + escapeHtml(addr) + '</b></p>' : '')
     + (map ? '<p style="margin:0 0 8px;"><a class="vol-link" style="display:inline-block;" href="' + volAttr(map) + '" target="_blank" rel="noopener">'
       + (o.entrance_map_url ? 'Directions to the volunteer entrance' : 'Map &amp; directions') + '</a></p>' : '')
     + (o.report_instructions ? '<p style="margin:0;white-space:pre-line;">' + escapeHtml(o.report_instructions) + '</p>' : '')
-    + (o.checkin && volPinMap(o.checkin.map) ? '<p style="margin:12px 0 0;"><b>Volunteer check-in</b></p>' + volMapHtml(o.checkin.map, o.checkin.x, o.checkin.y, 'check in here') : '')
+    + (ck ? '<p style="margin:14px 0 4px;"><b>Walking to volunteer check-in</b></p>'
+      + vmDirHtml({ to: { key: ck.map, x: ck.x, y: ck.y, label: 'Volunteer check-in' }, starts: [] }) : '')
     + '</div>';
 }
-// Pin picker (coordinator). target 'checkin' saves straight to settings; 'shift' updates the shift being edited
-// (saved with the shift) without re-rendering the form, so typed-but-unsaved fields are kept.
+// Directions to a shift from the volunteer page: starts at check-in when there is one (that's where they go first).
+function volShiftDirHtml(x, ck) {
+  if (!x.map || !vmKeyValid(x.map)) return '';
+  return '<details ontoggle="if (this.open) vmHydrate(this)"><summary>Directions &amp; map</summary>'
+    + vmDirHtml({ to: { key: x.map, x: x.x, y: x.y, label: x.map.startsWith('room:') ? null : (x.location || x.title) },
+      starts: ck && vmKeyValid(ck.map) ? [{ key: ck.map, x: ck.x, y: ck.y, label: 'Volunteer check-in' }] : [] })
+    + '</details>';
+}
+// Spot picker (coordinator): an app room from the list, or a click anywhere on the Level 1 / Level 2 map.
+// target 'checkin' saves straight to settings; 'shift' updates the shift being edited (saved with the shift)
+// without re-rendering the form, so typed-but-unsaved fields are kept.
 let volPicker = null;
 function volPickPin(target) {
-  const maps = volPinMaps();
-  if (!maps.length) { toast('No floor plans are available for this year.'); return; }
   const cur = target === 'checkin' ? volState.checkin
     : (volState.editingShift && volState.editingShift.map_key ? { map: volState.editingShift.map_key, x: volState.editingShift.map_x, y: volState.editingShift.map_y } : null);
-  volPicker = { target, map: cur && volPinMap(cur.map) ? cur.map : maps[0].key, x: cur ? cur.x : null, y: cur ? cur.y : null };
-  if (cur && cur.map !== volPicker.map) { volPicker.x = volPicker.y = null; }
+  volPicker = { target, key: cur && vmKeyValid(cur.map) ? cur.map : null, x: cur ? cur.x : null, y: cur ? cur.y : null, level: '1', view: null };
   let el = document.getElementById('vmap-picker');
   if (!el) { el = document.createElement('div'); el.id = 'vmap-picker'; document.body.appendChild(el); }
   el.onclick = e => { if (e.target === el) volClosePicker(); };
-  volRenderPicker();
+  el.innerHTML = '<div class="vmp-card"><div class="vm-note">Loading the venue map…</div></div>';
+  vmLoad().then(() => {
+    const p = volPicker && volPicker.key ? vmPlace(vmData, volPicker.key, volPicker.x, volPicker.y) : null;
+    if (p) volPicker.level = p.level;
+    volRenderPicker();
+  }).catch(() => { el.innerHTML = '<div class="vmp-card">The venue map couldn’t load. Please try again. <button class="vol-link" onclick="volClosePicker()">Close</button></div>'; });
 }
 function volRenderPicker() {
-  const el = document.getElementById('vmap-picker'); if (!el || !volPicker) return;
-  const title = volPicker.target === 'checkin' ? 'Pin the volunteer check-in spot' : 'Pin where this shift serves';
-  el.innerHTML = '<div class="vmp-card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;"><h3 style="margin:0;">' + title + '</h3>'
-    + '<select class="vol-input" style="width:auto;" onchange="volPicker.map = this.value; volPicker.x = volPicker.y = null; volRenderPicker()">'
-    + volPinMaps().map(m => '<option value="' + m.key + '"' + (m.key === volPicker.map ? ' selected' : '') + '>' + escapeHtml(m.label) + '</option>').join('') + '</select>'
-    + '<span class="hint">Click the map to drop the pin.</span></div>'
-    + volMapHtml(volPicker.map, volPicker.x, volPicker.y, volPicker.x == null ? 'no pin yet' : '', ' id="vmp-map" onclick="volPickerClick(event)"')
-    + '<div class="vol-row" style="margin-top:10px;"><button class="sp-add-btn" onclick="volPickerSave()"' + (volPicker.x == null ? ' disabled' : '') + '>Use this pin</button>'
+  const el = document.getElementById('vmap-picker'), pk = volPicker, d = vmData;
+  if (!el || !pk || !d) return;
+  const p = pk.key ? vmPlace(d, pk.key, pk.x, pk.y) : null, here = p && p.level === pk.level;
+  const groups = [];
+  d.rooms.forEach(r => { let g = groups.find(x => x.name === r.sub); if (!g) groups.push(g = { name: r.sub, rooms: [] }); g.rooms.push(r); });
+  el.innerHTML = '<div class="vmp-card"><h3 style="margin:0 0 8px;">' + (pk.target === 'checkin' ? 'Where is volunteer check-in?' : 'Where does this shift serve?') + '</h3>'
+    + '<div class="vm-opts"><select class="vol-input" style="max-width:320px;" onchange="volPickRoom(this.value)"><option value="">Pick a room…</option>'
+    + groups.map(g => '<optgroup label="' + volAttr(g.name) + '">' + g.rooms.map(r => '<option value="' + volAttr(r.key) + '"' + (r.key === pk.key ? ' selected' : '') + '>' + escapeHtml(r.label) + '</option>').join('') + '</optgroup>').join('')
+    + '</select><span class="vm-lvbtns">' + ['1', '2'].map(l => '<button type="button" class="' + (l === pk.level ? 'on' : '') + '" onclick="volPicker.level = \'' + l + '\'; volPicker.view = null; volRenderPicker()">Level ' + l + '</button>').join('') + '</span></div>'
+    + '<p class="hint" style="margin:4px 0 8px;">Pick a room from the list, or click the map to drop a pin anywhere, like a table in a hallway. Drag to move the map; use + and − to zoom.</p>'
+    + vmMapHtml({ level: pk.level, focusAreas: here ? [p.areaId] : [], dest: here ? { x: p.x, y: p.y, label: p.label } : null,
+      focus: here && !pk.view ? { x: p.x - 0.14, y: p.y - 0.14, w: 0.28, h: 0.28 } : null, view: pk.view,
+      onView: v => { if (volPicker) volPicker.view = v; },
+      onPick: pt => { volPicker.key = 'L' + volPicker.level; volPicker.x = pt.x; volPicker.y = pt.y; volRenderPicker(); } })
+    + '<p style="margin:8px 0 0;">' + (p ? '📍 ' + escapeHtml(vmSpotName(pk.key, pk.x, pk.y)) + (p.level !== pk.level ? ' <span class="hint">(on the Level ' + p.level + ' map)</span>' : '') : '<span class="hint">Nothing picked yet.</span>') + '</p>'
+    + '<div class="vol-row" style="margin-top:10px;"><button class="sp-add-btn" onclick="volPickerSave()"' + (p ? '' : ' disabled') + '>Use this spot</button>'
     + '<button class="sp-add-btn vol-ghost" onclick="volClosePicker()">Cancel</button>'
-    + '<button class="vol-link vol-danger" onclick="volPickerSave(true)">Remove pin</button></div></div>';
+    + '<button class="vol-link vol-danger" onclick="volPickerSave(true)">Remove spot</button></div></div>';
+  vmMountAll(el);
 }
-function volPickerClick(e) {
-  const img = document.querySelector('#vmp-map img'); if (!img) return;
-  const r = img.getBoundingClientRect();
-  if (!r.width || !r.height) return;
-  volPicker.x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-  volPicker.y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+function volPickRoom(key) {
+  if (!key || !volPicker) return;
+  const p = vmPlace(vmData, key);
+  volPicker.key = key; volPicker.x = volPicker.y = null; volPicker.view = null;
+  if (p) volPicker.level = p.level;
   volRenderPicker();
 }
 function volClosePicker() { const el = document.getElementById('vmap-picker'); if (el) el.remove(); volPicker = null; }
 async function volPickerSave(remove) {
   const pk = volPicker; if (!pk) return;
-  const pin = remove ? null : { map: pk.map, x: +pk.x.toFixed(4), y: +pk.y.toFixed(4) };
+  const pt = !remove && /^L[12]$/.test(pk.key);
+  const pin = remove || !pk.key ? null : { map: pk.key, x: pt ? +(+pk.x).toFixed(4) : null, y: pt ? +(+pk.y).toFixed(4) : null };
   if (pk.target === 'checkin') {
     const { error } = await sbClient.from('volunteer_settings').upsert({ conference_year: activeConferenceYear, checkin_map: pin ? pin.map : null,
       checkin_x: pin ? pin.x : null, checkin_y: pin ? pin.y : null, updated_at: new Date().toISOString() });
-    if (error) { toast('Couldn’t save the pin — ' + errDetail(error), 'error'); return; }
+    if (error) { toast('Couldn’t save the spot — ' + errDetail(error), 'error'); return; }
     volState.checkin = pin; volClosePicker(); renderVolunteerView();
-    toast(pin ? 'Check-in spot pinned on ' + volMapLabel(pin.map) + '.' : 'Check-in pin removed.');
+    toast(pin ? 'Check-in spot set: ' + vmSpotName(pin.map, pin.x, pin.y) + '.' : 'Check-in spot removed.');
     return;
   }
   const e = volState.editingShift; if (!e) { volClosePicker(); return; }
@@ -26475,9 +26774,13 @@ async function volPickerSave(remove) {
   volClosePicker();
   const sum = document.getElementById('vol-s-pin'); if (sum) sum.innerHTML = volShiftPinSummary(e);
 }
+function volSpotSummary(key, x, y) {
+  if (!key) return null;
+  return vmKeyValid(key) ? '📍 ' + escapeHtml(vmSpotName(key, x, y)) : '⚠️ Set on an old floor plan. Please pick it again on the venue map.';
+}
 function volShiftPinSummary(e) {
-  return (e.map_key && e.map_x != null ? '📍 Pinned on ' + escapeHtml(volMapLabel(e.map_key)) : 'No map pin yet')
-    + ' <button class="vol-link" type="button" onclick="volPickPin(\'shift\')">' + (e.map_key ? 'Change pin' : 'Pin on floor plan') + '</button>'
+  const s = volSpotSummary(e.map_key, e.map_x, e.map_y), ok = e.map_key && vmKeyValid(e.map_key);
+  return (s || 'No map spot yet') + ' <button class="vol-link" type="button" onclick="volPickPin(\'shift\')">' + (ok ? 'Change' : 'Pick on venue map') + '</button>'
     + (e.map_key ? '<span class="hint"> (saved when you save the shift)</span>' : '');
 }
 async function volSaveWhere() {
@@ -26533,8 +26836,8 @@ function volShareHtml() {
         + '<textarea id="vol-report-instructions" class="vol-input" rows="3" maxlength="1500" placeholder="Parking, which door, where to check in, how early to arrive…">' + escapeHtml(volState.reportInstructions || '') + '</textarea>'
         + '<input id="vol-entrance-url" class="vol-input" type="url" maxlength="500" placeholder="Entrance pin: Google Maps link to the lot or door (optional)" value="' + volAttr(volState.entranceUrl || '') + '">'
         + '<span class="hint">In Google Maps, press and hold (or right-click) the exact door or lot, tap Share, and paste the link here.</span>'
-        + '<div>' + (volState.checkin ? '📍 Check-in spot pinned on ' + escapeHtml(volMapLabel(volState.checkin.map)) : 'No check-in spot pinned yet')
-        + ' <button class="vol-link" type="button" onclick="volPickPin(\'checkin\')">' + (volState.checkin ? 'Change' : 'Pin check-in spot on floor plan') + '</button></div></div>'
+        + '<div>' + (volState.checkin ? volSpotSummary(volState.checkin.map, volState.checkin.x, volState.checkin.y) : 'No check-in spot set yet')
+        + ' <button class="vol-link" type="button" onclick="volPickPin(\'checkin\')">' + (volState.checkin && vmKeyValid(volState.checkin.map) ? 'Change' : 'Set check-in spot on venue map') + '</button></div></div>'
         + '<button class="vol-link" onclick="volSaveWhere()">Save</button><span class="hint">Shown on each volunteer’s shift page and the sign-up thank-you.</span>'
       : '<span style="white-space:pre-line;">' + escapeHtml(volState.reportAddress || (conferenceYears.find(y => y.id === activeConferenceYear) || {}).venueName || '') + (volState.reportInstructions ? '\n' + escapeHtml(volState.reportInstructions) : '') + '</span>')
     + '</div>';
@@ -26603,11 +26906,12 @@ function mshRender() {
       + days.map(d => '<div class="msh-day">' + escapeHtml(volDateLabel(d)) + '</div>' + r.shifts.filter(x => x.date === d).map(x => '<div class="msh-shift"><b>' + escapeHtml(x.title) + '</b>'
         + '<span>' + volTime(x.start) + '–' + volTime(x.end) + (x.location ? ' · ' + escapeHtml(x.location) : '') + '</span>'
         + (x.notes ? '<span>' + escapeHtml(x.notes) + '</span>' : '')
-        + (x.map && x.x != null && volPinMap(x.map) ? '<details><summary>Show on map</summary>' + volMapHtml(x.map, +x.x, +x.y, x.location || x.title) + '</details>' : '')
+        + volShiftDirHtml(x, msh.contact && msh.contact.checkin)
         + '</div>').join('')).join('')
       + '<p style="margin:14px 0 0;">Need to change something? ' + volContactHtml(msh.contact).replace(/^e/, 'E') + '.</p></div>' + volWhereHtml(msh.contact);
   }
   body.innerHTML = html;
+  vmHydrate(body);
 }
 async function mshLookup() {
   if (msh.busy) return;
@@ -26645,6 +26949,7 @@ function vsuRender() {
       + '<p style="margin:8px 0 0;">Our volunteer coordinator will place you in shifts and confirm with you before the conference. Questions? ' + volContactHtml(vsu.options).replace(/^e/, 'E') + '.</p>'
       + '<p style="margin:8px 0 0;">Once you’ve been placed, you can check your shifts any time at <a href="/myshifts/">planner.sbcmc.org/myshifts</a>.</p>'
       + '<p style="margin-top:14px;"><button class="vol-link" onclick="vsu.done = \'\'; vsuRender(); window.scrollTo(0, 0);">Sign up someone else</button></p></div>' + volWhereHtml(vsu.options);
+    vmHydrate(body);
     return;
   }
   const slots = vsu.options.slots || [], jobs = vsu.options.jobs || [];
