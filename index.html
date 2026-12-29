@@ -670,6 +670,17 @@ if (/[?&]view=checkin(&|$)/.test(location.search)) document.title = 'SBCMC Check
   .msh-shift { border: 1px solid var(--line); border-left: 4px solid var(--teal-deep); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; background: #fff; }
   .msh-shift b { display: block; font-size: 15px; color: var(--ink); }
   .msh-shift span { display: block; font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+  .vmap { position: relative; margin: 8px 0 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+  .vmap img { display: block; width: 100%; height: auto; }
+  .vmap-pin { position: absolute; width: 26px; height: 26px; margin: -26px 0 0 -13px; pointer-events: none; }
+  .vmap-pin::before { content: ''; position: absolute; inset: 0; background: #d6332a; border: 2px solid #fff; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  .vmap-pin::after { content: ''; position: absolute; left: 9px; top: 7px; width: 8px; height: 8px; background: #fff; border-radius: 50%; }
+  .vmap-cap { font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; }
+  .msh-shift details { margin-top: 6px; }
+  .msh-shift summary { cursor: pointer; font-size: 13px; color: var(--teal-deep); font-weight: 600; }
+  #vmap-picker { position: fixed; inset: 0; background: rgba(20,30,35,.55); z-index: 9999; display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 30px 12px; }
+  #vmap-picker .vmp-card { background: #fff; border-radius: 12px; max-width: 980px; width: 100%; padding: 16px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  #vmap-picker .vmap { cursor: crosshair; }
   .msh-day { font-family: var(--font-display); color: var(--teal-deep); font-size: 17px; margin: 16px 0 8px; }
   .vol-people { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
   .vol-person { display: inline-flex; align-items: center; gap: 4px; background: var(--teal-pale); color: var(--teal-deep); border-radius: 99px; padding: 3px 4px 3px 10px; font-size: 12.5px; font-weight: 600; }
@@ -26172,7 +26183,7 @@ async function loadVolunteers() {
     sbClient.from('volunteers').select('*').eq('conference_year', y).order('name'),
     sbClient.from('volunteer_shifts').select('*').eq('conference_year', y).order('shift_date').order('start_time'),
     sbClient.from('volunteer_assignments').select('shift_id, volunteer_id').eq('conference_year', y),
-    sbClient.from('volunteer_settings').select('tshirts_enabled, contact_email, contact_phone').eq('conference_year', y).maybeSingle()
+    sbClient.from('volunteer_settings').select('tshirts_enabled, contact_email, contact_phone, report_address, report_instructions, entrance_map_url, checkin_map, checkin_x, checkin_y').eq('conference_year', y).maybeSingle()
   ]);
   volState.loading = false;
   volState.missing = !!(p.error && (p.error.code === 'PGRST205' || p.error.code === '42P01'));
@@ -26184,6 +26195,10 @@ async function loadVolunteers() {
   volState.tshirts = !(st && st.data && st.data.tshirts_enabled === false);
   volState.contactEmail = (st && st.data && st.data.contact_email) || '';
   volState.contactPhone = (st && st.data && st.data.contact_phone) || '';
+  volState.reportAddress = (st && st.data && st.data.report_address) || '';
+  volState.reportInstructions = (st && st.data && st.data.report_instructions) || '';
+  volState.entranceUrl = (st && st.data && st.data.entrance_map_url) || '';
+  volState.checkin = st && st.data && st.data.checkin_map && st.data.checkin_x != null ? { map: st.data.checkin_map, x: +st.data.checkin_x, y: +st.data.checkin_y } : null;
   volState.year = y;
 }
 
@@ -26379,6 +26394,104 @@ function volContactHtml(c) {
   return 'email <a href="mailto:' + volAttr(email) + '">' + escapeHtml(email) + '</a>'
     + (phone ? ' or call <a href="tel:' + volAttr(phone.replace(/[^\d+]/g, '')) + '">' + escapeHtml(phone) + '</a>' : '');
 }
+// Floor plans volunteers can be pointed to: the venue's built-in maps (images ship with the site).
+function volPinMaps() {
+  return (typeof BUILTIN_MAP_ORDER !== 'undefined' ? BUILTIN_MAP_ORDER : []).filter(k => BUILTIN_MAPS[k] && BUILTIN_MAP_IMGS[k])
+    .map(k => ({ key: k, label: BUILTIN_MAPS[k].label, img: BUILTIN_MAP_IMGS[k] }));
+}
+function volPinMap(key) { return volPinMaps().find(m => m.key === key) || null; }
+function volMapLabel(key) { const m = volPinMap(key); return m ? m.label : ''; }
+// A floor plan with one pin; x/y are fractions of the image.
+function volMapHtml(key, x, y, caption, extraAttrs) {
+  const m = volPinMap(key);
+  if (!m) return '';
+  return '<div class="vmap"' + (extraAttrs || '') + '><img src="' + volAttr(m.img) + '" alt="' + volAttr(m.label + ' floor plan') + '" draggable="false">'
+    + (x != null ? '<span class="vmap-pin" style="left:' + (x * 100).toFixed(3) + '%;top:' + (y * 100).toFixed(3) + '%;"></span>' : '') + '</div>'
+    + '<div class="vmap-cap">' + escapeHtml(m.label) + (caption ? ' · ' + escapeHtml(caption) : '') + '</div>';
+}
+// "Where to go" box for the public pages; o = volunteer_signup_options() result.
+function volWhereHtml(o) {
+  if (!o) return '';
+  const addr = o.report_address || o.venue_name || '';
+  if (!addr && !o.report_instructions && !o.entrance_map_url && !o.checkin) return '';
+  const map = o.entrance_map_url || (addr ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr) : '');
+  return '<div class="vsu-section"><h2>Where to go</h2>'
+    + (addr ? '<p style="margin:0 0 6px;"><b>' + escapeHtml(addr) + '</b></p>' : '')
+    + (map ? '<p style="margin:0 0 8px;"><a class="vol-link" style="display:inline-block;" href="' + volAttr(map) + '" target="_blank" rel="noopener">'
+      + (o.entrance_map_url ? 'Directions to the volunteer entrance' : 'Map &amp; directions') + '</a></p>' : '')
+    + (o.report_instructions ? '<p style="margin:0;white-space:pre-line;">' + escapeHtml(o.report_instructions) + '</p>' : '')
+    + (o.checkin && volPinMap(o.checkin.map) ? '<p style="margin:12px 0 0;"><b>Volunteer check-in</b></p>' + volMapHtml(o.checkin.map, o.checkin.x, o.checkin.y, 'check in here') : '')
+    + '</div>';
+}
+// Pin picker (coordinator). target 'checkin' saves straight to settings; 'shift' updates the shift being edited
+// (saved with the shift) without re-rendering the form, so typed-but-unsaved fields are kept.
+let volPicker = null;
+function volPickPin(target) {
+  const maps = volPinMaps();
+  if (!maps.length) { toast('No floor plans are available for this year.'); return; }
+  const cur = target === 'checkin' ? volState.checkin
+    : (volState.editingShift && volState.editingShift.map_key ? { map: volState.editingShift.map_key, x: volState.editingShift.map_x, y: volState.editingShift.map_y } : null);
+  volPicker = { target, map: cur && volPinMap(cur.map) ? cur.map : maps[0].key, x: cur ? cur.x : null, y: cur ? cur.y : null };
+  if (cur && cur.map !== volPicker.map) { volPicker.x = volPicker.y = null; }
+  let el = document.getElementById('vmap-picker');
+  if (!el) { el = document.createElement('div'); el.id = 'vmap-picker'; document.body.appendChild(el); }
+  el.onclick = e => { if (e.target === el) volClosePicker(); };
+  volRenderPicker();
+}
+function volRenderPicker() {
+  const el = document.getElementById('vmap-picker'); if (!el || !volPicker) return;
+  const title = volPicker.target === 'checkin' ? 'Pin the volunteer check-in spot' : 'Pin where this shift serves';
+  el.innerHTML = '<div class="vmp-card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;"><h3 style="margin:0;">' + title + '</h3>'
+    + '<select class="vol-input" style="width:auto;" onchange="volPicker.map = this.value; volPicker.x = volPicker.y = null; volRenderPicker()">'
+    + volPinMaps().map(m => '<option value="' + m.key + '"' + (m.key === volPicker.map ? ' selected' : '') + '>' + escapeHtml(m.label) + '</option>').join('') + '</select>'
+    + '<span class="hint">Click the map to drop the pin.</span></div>'
+    + volMapHtml(volPicker.map, volPicker.x, volPicker.y, volPicker.x == null ? 'no pin yet' : '', ' id="vmp-map" onclick="volPickerClick(event)"')
+    + '<div class="vol-row" style="margin-top:10px;"><button class="sp-add-btn" onclick="volPickerSave()"' + (volPicker.x == null ? ' disabled' : '') + '>Use this pin</button>'
+    + '<button class="sp-add-btn vol-ghost" onclick="volClosePicker()">Cancel</button>'
+    + '<button class="vol-link vol-danger" onclick="volPickerSave(true)">Remove pin</button></div></div>';
+}
+function volPickerClick(e) {
+  const img = document.querySelector('#vmp-map img'); if (!img) return;
+  const r = img.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  volPicker.x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  volPicker.y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+  volRenderPicker();
+}
+function volClosePicker() { const el = document.getElementById('vmap-picker'); if (el) el.remove(); volPicker = null; }
+async function volPickerSave(remove) {
+  const pk = volPicker; if (!pk) return;
+  const pin = remove ? null : { map: pk.map, x: +pk.x.toFixed(4), y: +pk.y.toFixed(4) };
+  if (pk.target === 'checkin') {
+    const { error } = await sbClient.from('volunteer_settings').upsert({ conference_year: activeConferenceYear, checkin_map: pin ? pin.map : null,
+      checkin_x: pin ? pin.x : null, checkin_y: pin ? pin.y : null, updated_at: new Date().toISOString() });
+    if (error) { toast('Couldn’t save the pin — ' + errDetail(error), 'error'); return; }
+    volState.checkin = pin; volClosePicker(); renderVolunteerView();
+    toast(pin ? 'Check-in spot pinned on ' + volMapLabel(pin.map) + '.' : 'Check-in pin removed.');
+    return;
+  }
+  const e = volState.editingShift; if (!e) { volClosePicker(); return; }
+  e.map_key = pin ? pin.map : null; e.map_x = pin ? pin.x : null; e.map_y = pin ? pin.y : null;
+  volClosePicker();
+  const sum = document.getElementById('vol-s-pin'); if (sum) sum.innerHTML = volShiftPinSummary(e);
+}
+function volShiftPinSummary(e) {
+  return (e.map_key && e.map_x != null ? '📍 Pinned on ' + escapeHtml(volMapLabel(e.map_key)) : 'No map pin yet')
+    + ' <button class="vol-link" type="button" onclick="volPickPin(\'shift\')">' + (e.map_key ? 'Change pin' : 'Pin on floor plan') + '</button>'
+    + (e.map_key ? '<span class="hint"> (saved when you save the shift)</span>' : '');
+}
+async function volSaveWhere() {
+  const addr = (document.getElementById('vol-report-address').value || '').trim();
+  const info = (document.getElementById('vol-report-instructions').value || '').trim();
+  const url = (document.getElementById('vol-entrance-url').value || '').trim();
+  if (url && !/^https:\/\/\S+$/i.test(url)) { toast('The entrance pin should be a Google Maps link starting with https://', 'error'); return; }
+  const { error } = await sbClient.from('volunteer_settings').upsert({ conference_year: activeConferenceYear, report_address: addr || null, report_instructions: info || null,
+    entrance_map_url: url || null, updated_at: new Date().toISOString() });
+  if (error) { toast('Couldn’t save — ' + errDetail(error), 'error'); return; }
+  volState.reportAddress = addr; volState.reportInstructions = info; volState.entranceUrl = url;
+  renderVolunteerView();
+  toast('Saved. Volunteers will see this on their shift page.');
+}
 async function volSaveContact() {
   const email = (document.getElementById('vol-contact-email').value || '').trim().toLowerCase();
   const phone = (document.getElementById('vol-contact-phone').value || '').trim();
@@ -26412,6 +26525,18 @@ function volShareHtml() {
         + '<input id="vol-contact-phone" class="vol-input" type="tel" placeholder="Phone (optional)" value="' + volAttr(volState.contactPhone || '') + '" style="width:160px;">'
         + '<button class="vol-link" onclick="volSaveContact()">Save</button><span class="hint">Shown on the sign-up and shift lookup pages. Blank email uses info@sbcmc.org.</span>'
       : '<span>' + escapeHtml(volState.contactEmail || 'info@sbcmc.org') + (volState.contactPhone ? ' · ' + escapeHtml(volState.contactPhone) : '') + '</span>')
+    + '</div>'
+    + '<div class="vol-share" style="margin-top:-6px;align-items:flex-start;"><b style="padding-top:6px;">Where to go:</b>'
+    + (volCanEdit()
+      ? '<div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:260px;max-width:560px;">'
+        + '<input id="vol-report-address" class="vol-input" type="text" maxlength="200" placeholder="Address (blank = ' + volAttr((conferenceYears.find(y => y.id === activeConferenceYear) || {}).venueName || 'the venue') + ')" value="' + volAttr(volState.reportAddress || '') + '">'
+        + '<textarea id="vol-report-instructions" class="vol-input" rows="3" maxlength="1500" placeholder="Parking, which door, where to check in, how early to arrive…">' + escapeHtml(volState.reportInstructions || '') + '</textarea>'
+        + '<input id="vol-entrance-url" class="vol-input" type="url" maxlength="500" placeholder="Entrance pin: Google Maps link to the lot or door (optional)" value="' + volAttr(volState.entranceUrl || '') + '">'
+        + '<span class="hint">In Google Maps, press and hold (or right-click) the exact door or lot, tap Share, and paste the link here.</span>'
+        + '<div>' + (volState.checkin ? '📍 Check-in spot pinned on ' + escapeHtml(volMapLabel(volState.checkin.map)) : 'No check-in spot pinned yet')
+        + ' <button class="vol-link" type="button" onclick="volPickPin(\'checkin\')">' + (volState.checkin ? 'Change' : 'Pin check-in spot on floor plan') + '</button></div></div>'
+        + '<button class="vol-link" onclick="volSaveWhere()">Save</button><span class="hint">Shown on each volunteer’s shift page and the sign-up thank-you.</span>'
+      : '<span style="white-space:pre-line;">' + escapeHtml(volState.reportAddress || (conferenceYears.find(y => y.id === activeConferenceYear) || {}).venueName || '') + (volState.reportInstructions ? '\n' + escapeHtml(volState.reportInstructions) : '') + '</span>')
     + '</div>';
 }
 // Which day parts a shift touches, e.g. a 4-6 PM shift needs afternoon + evening.
@@ -26471,14 +26596,16 @@ function mshRender() {
   if (r === null) {
     html += '<div class="vsu-section"><h2>We couldn’t find that email</h2><p style="margin:0;">Check the spelling, or try another email you might have used. Not signed up yet? <a href="/volunteer/">Sign up to volunteer</a>. Questions? ' + volContactHtml(msh.contact).replace(/^e/, 'E') + '.</p></div>';
   } else if (r && !r.shifts.length) {
-    html += '<div class="vsu-section"><h2>Hi ' + escapeHtml(r.first_name) + '!</h2><p style="margin:0;">You’re signed up, but you haven’t been placed in a shift yet. Our volunteer coordinator will be in touch. Check back here any time.</p></div>';
+    html += '<div class="vsu-section"><h2>Hi ' + escapeHtml(r.first_name) + '!</h2><p style="margin:0;">You’re signed up, but you haven’t been placed in a shift yet. Our volunteer coordinator will be in touch. Check back here any time.</p></div>' + volWhereHtml(msh.contact);
   } else if (r) {
     const days = Array.from(new Set(r.shifts.map(x => x.date)));
     html += '<div class="vsu-section"><h2>Hi ' + escapeHtml(r.first_name) + '!</h2><p style="margin:0 0 4px;">You’re serving ' + r.shifts.length + ' shift' + (r.shifts.length === 1 ? '' : 's') + '. Thank you!</p>'
       + days.map(d => '<div class="msh-day">' + escapeHtml(volDateLabel(d)) + '</div>' + r.shifts.filter(x => x.date === d).map(x => '<div class="msh-shift"><b>' + escapeHtml(x.title) + '</b>'
         + '<span>' + volTime(x.start) + '–' + volTime(x.end) + (x.location ? ' · ' + escapeHtml(x.location) : '') + '</span>'
-        + (x.notes ? '<span>' + escapeHtml(x.notes) + '</span>' : '') + '</div>').join('')).join('')
-      + '<p style="margin:14px 0 0;">Need to change something? ' + volContactHtml(msh.contact).replace(/^e/, 'E') + '.</p></div>';
+        + (x.notes ? '<span>' + escapeHtml(x.notes) + '</span>' : '')
+        + (x.map && x.x != null && volPinMap(x.map) ? '<details><summary>Show on map</summary>' + volMapHtml(x.map, +x.x, +x.y, x.location || x.title) + '</details>' : '')
+        + '</div>').join('')).join('')
+      + '<p style="margin:14px 0 0;">Need to change something? ' + volContactHtml(msh.contact).replace(/^e/, 'E') + '.</p></div>' + volWhereHtml(msh.contact);
   }
   body.innerHTML = html;
 }
@@ -26517,7 +26644,7 @@ function vsuRender() {
     body.innerHTML = '<div class="vsu-section" style="text-align:center;"><h2>Thank you' + (vsu.done === 'updated' ? ', we updated your sign-up' : ' for signing up') + '!</h2>'
       + '<p style="margin:8px 0 0;">Our volunteer coordinator will place you in shifts and confirm with you before the conference. Questions? ' + volContactHtml(vsu.options).replace(/^e/, 'E') + '.</p>'
       + '<p style="margin:8px 0 0;">Once you’ve been placed, you can check your shifts any time at <a href="/myshifts/">planner.sbcmc.org/myshifts</a>.</p>'
-      + '<p style="margin-top:14px;"><button class="vol-link" onclick="vsu.done = \'\'; vsuRender(); window.scrollTo(0, 0);">Sign up someone else</button></p></div>';
+      + '<p style="margin-top:14px;"><button class="vol-link" onclick="vsu.done = \'\'; vsuRender(); window.scrollTo(0, 0);">Sign up someone else</button></p></div>' + volWhereHtml(vsu.options);
     return;
   }
   const slots = vsu.options.slots || [], jobs = vsu.options.jobs || [];
@@ -26633,13 +26760,14 @@ function volShiftFormHtml() {
     + f('title', 'Job *', 'text', 'placeholder="Registration desk"') + f('location', 'Where', 'text', 'placeholder="Atrium"')
     + f('shift_date', 'Day *', 'date') + f('needed', 'People needed', 'number', 'min="1"')
     + f('start_time', 'Starts *', 'time') + f('end_time', 'Ends *', 'time') + f('notes', 'Notes')
-    + '</div><div class="vol-row"><button class="sp-add-btn" onclick="volSaveShift()"' + (volState.busy ? ' disabled' : '') + '>Save shift</button><button class="sp-add-btn vol-ghost" onclick="volState.editingShift = null; renderVolunteerView()">Cancel</button>'
+    + '</div><div id="vol-s-pin" style="margin:8px 0 4px;">' + volShiftPinSummary(e) + '</div><div class="vol-row"><button class="sp-add-btn" onclick="volSaveShift()"' + (volState.busy ? ' disabled' : '') + '>Save shift</button><button class="sp-add-btn vol-ghost" onclick="volState.editingShift = null; renderVolunteerView()">Cancel</button>'
     + (e.id ? '<button class="vol-link vol-danger" onclick="volDeleteShift(\'' + e.id + '\')">Delete shift</button>' : '') + '</div></div>';
 }
 async function volSaveShift() {
   const v = k => (document.getElementById('vol-s-' + k).value || '').trim();
   const row = { title: v('title'), location: v('location') || null, shift_date: v('shift_date'), start_time: v('start_time'), end_time: v('end_time'),
-    needed: Math.max(1, parseInt(v('needed'), 10) || 1), notes: v('notes') || null };
+    needed: Math.max(1, parseInt(v('needed'), 10) || 1), notes: v('notes') || null,
+    map_key: volState.editingShift.map_key || null, map_x: volState.editingShift.map_key ? volState.editingShift.map_x : null, map_y: volState.editingShift.map_key ? volState.editingShift.map_y : null };
   if (!row.title || !row.shift_date || !row.start_time || !row.end_time) { toast('Job, day, start and end are required.'); return; }
   if (row.end_time <= row.start_time) { toast('The shift has to end after it starts.'); return; }
   volState.busy = true;
