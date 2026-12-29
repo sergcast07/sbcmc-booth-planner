@@ -511,6 +511,8 @@ if (/[?&]view=checkin(&|$)/.test(location.search)) document.title = 'SBCMC Check
   body.sponsor-view-mode > *:not(#sponsor-public-view):not(#kb-toast) { display: none !important; }
   body.speaker-view-mode > *:not(#speaker-public-view):not(#kb-toast) { display: none !important; }
   body.breakouts-view-mode > *:not(#breakout-public-view):not(#kb-toast) { display: none !important; }
+  body.volunteer-signup-mode > *:not(#volunteer-public-view):not(#kb-toast) { display: none !important; }
+  body.myshifts-mode > *:not(#myshifts-public-view):not(#kb-toast) { display: none !important; }
   /* CONFERENCE CHECK-IN (?view=checkin): iPad-sized touch targets, and the label sheet the QL-800 prints. */
   body.checkin-view-mode > *:not(#checkin-view):not(#kb-toast):not(#kb-toast-error) { display: none !important; }
   body.checkin-view-mode { background: #F4F1EA; min-height: 100vh; }
@@ -638,6 +640,37 @@ if (/[?&]view=checkin(&|$)/.test(location.search)) document.title = 'SBCMC Check
   .vol-full { color: #2F7D5B; } .vol-short { color: #a52620; }
   .vol-bar { width: 90px; height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; }
   .vol-bar div { height: 100%; background: var(--teal-deep); }
+  .vol-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--gold-pale, #f6efdc); border-radius: 10px; padding: 8px 12px; font-size: 13px; margin-bottom: 12px; }
+  .vol-share code { font-size: 12.5px; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
+  .vol-tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: #e8f3ec; color: #2F7D5B; margin-left: 6px; vertical-align: middle; }
+  .vol-tag.vol-minor { background: #fdf0d5; color: #8a5a00; }
+  .vol-avail { font-size: 11.5px; color: var(--ink-soft); line-height: 1.45; }
+  /* Public volunteer sign-up (?view=volunteer) */
+  #volunteer-public-view { max-width: 680px; margin: 0 auto; padding: 28px 20px 80px; font-family: 'Inter', sans-serif; }
+  #volunteer-public-view .dv-header { padding-left: 0; padding-right: 0; }
+  .vsu-section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
+  .vsu-section h2 { font-family: var(--font-display); color: var(--teal-deep); font-size: 19px; margin: 0 0 4px; }
+  .vsu-section > p { font-size: 13px; color: var(--ink-soft); margin: 0 0 12px; }
+  .vsu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 14px; }
+  .vsu-day { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; }
+  .vsu-day b { display: block; font-size: 13.5px; margin-bottom: 6px; color: var(--ink); }
+  .vsu-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; padding: 4px 0; cursor: pointer; }
+  .vsu-check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--teal-deep); }
+  .vsu-check small { color: var(--ink-soft); }
+  .vsu-radio { display: flex; gap: 18px; font-size: 13.5px; }
+  .vsu-radio label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .spv-field .vsu-radio input { display: inline-block; width: 16px; height: 16px; margin: 0; accent-color: var(--teal-deep); }
+  .vsu-error { background: #fbe9e7; color: #a52620; border: 1px solid #f3c4bd; border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; }
+  .vsu-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  .vsu-submit { width: 100%; padding: 13px 20px; font-size: 15px; }
+  #myshifts-public-view { max-width: 620px; margin: 0 auto; padding: 28px 20px 80px; font-family: 'Inter', sans-serif; }
+  #myshifts-public-view .dv-header { padding-left: 0; padding-right: 0; }
+  .msh-row { display: flex; gap: 8px; }
+  .msh-row input { flex: 1; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; font-family: inherit; }
+  .msh-shift { border: 1px solid var(--line); border-left: 4px solid var(--teal-deep); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; background: #fff; }
+  .msh-shift b { display: block; font-size: 15px; color: var(--ink); }
+  .msh-shift span { display: block; font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+  .msh-day { font-family: var(--font-display); color: var(--teal-deep); font-size: 17px; margin: 16px 0 8px; }
   .vol-people { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
   .vol-person { display: inline-flex; align-items: center; gap: 4px; background: var(--teal-pale); color: var(--teal-deep); border-radius: 99px; padding: 3px 4px 3px 10px; font-size: 12.5px; font-weight: 600; }
   .vol-person button { border: none; background: none; cursor: pointer; color: var(--ink-soft); font-size: 15px; line-height: 1; padding: 0 4px; }
@@ -2681,6 +2714,22 @@ body.bov-lock { overflow: hidden; }
   </div>
 </div>
 
+<div id="volunteer-public-view" style="display:none;">
+  <div class="dv-header">
+    <p class="dv-eyebrow">SBCMC 2027 &middot; Rooted &amp; Renewed</p>
+    <h1 class="dv-person-name">Volunteer with us</h1>
+  </div>
+  <div id="vsu-body" class="dv-body"><div class="dv-loading">Loading&hellip;</div></div>
+</div>
+
+<div id="myshifts-public-view" style="display:none;">
+  <div class="dv-header">
+    <p class="dv-eyebrow">SBCMC 2027 &middot; Volunteers</p>
+    <h1 class="dv-person-name">My volunteer shifts</h1>
+  </div>
+  <div id="msh-body" class="dv-body"><div class="dv-loading">Loading&hellip;</div></div>
+</div>
+
 <div id="vol-label-sheet"></div>
 
 <div id="checkin-view" style="display:none;">
@@ -2733,7 +2782,7 @@ var sbClient = (SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey && window.supabas
   // removed once every reviewer had a real logged-in account.
   try {
     const publicView = new URLSearchParams(window.location.search).get('view');
-    if (publicView === 'drivers' || publicView === 'schedule' || publicView === 'sponsor' || publicView === 'speaker' || publicView === 'breakouts') return;
+    if (publicView === 'drivers' || publicView === 'schedule' || publicView === 'sponsor' || publicView === 'speaker' || publicView === 'breakouts' || publicView === 'volunteer' || publicView === 'myshifts') return;
   } catch (e) {}
 
   document.body.classList.add('gate-locked');
@@ -8857,6 +8906,10 @@ const VIEW_SECTION_KEYS = {
 const FALLBACK_VIEW_ORDER = ['dashboard', 'sponsors', 'speakers', 'schedule', 'applicants_sls', 'applicants_cwc',
   'transport', 'floorplan', 'revenue', 'cashflow', 'food', 'volunteers'];
 function firstAccessibleView() {
+  // A role whose only editable section is Volunteers (e.g. Volunteer Coordinator) lands on its own
+  // work, not on whichever view-only page happens to come first in the list.
+  const editable = FALLBACK_VIEW_ORDER.filter(v => (VIEW_SECTION_KEYS[v] || []).some(k => canEdit(k)));
+  if (editable.length === 1 && editable[0] === 'volunteers') return 'volunteers';
   return FALLBACK_VIEW_ORDER.find(v => canViewAny(VIEW_SECTION_KEYS[v])) || null;
 }
 // Tracks whichever tab is currently showing, so initSupabase() can re-render it (not just
@@ -26115,10 +26168,11 @@ async function loadVolunteers() {
   if (!sbClient) return;
   volState.loading = true;
   const y = activeConferenceYear;
-  const [p, s, a] = await Promise.all([
+  const [p, s, a, st] = await Promise.all([
     sbClient.from('volunteers').select('*').eq('conference_year', y).order('name'),
     sbClient.from('volunteer_shifts').select('*').eq('conference_year', y).order('shift_date').order('start_time'),
-    sbClient.from('volunteer_assignments').select('shift_id, volunteer_id').eq('conference_year', y)
+    sbClient.from('volunteer_assignments').select('shift_id, volunteer_id').eq('conference_year', y),
+    sbClient.from('volunteer_settings').select('tshirts_enabled, contact_email, contact_phone').eq('conference_year', y).maybeSingle()
   ]);
   volState.loading = false;
   volState.missing = !!(p.error && (p.error.code === 'PGRST205' || p.error.code === '42P01'));
@@ -26126,6 +26180,10 @@ async function loadVolunteers() {
   volState.people = p.data || [];
   volState.shifts = s.data || [];
   volState.assigns = a.data || [];
+  // No row yet = shirts on (the default). A missing table (older setup) also reads as on.
+  volState.tshirts = !(st && st.data && st.data.tshirts_enabled === false);
+  volState.contactEmail = (st && st.data && st.data.contact_email) || '';
+  volState.contactPhone = (st && st.data && st.data.contact_phone) || '';
   volState.year = y;
 }
 
@@ -26138,7 +26196,7 @@ async function renderVolunteerView() {
   }
   if (volState.missing) { body.innerHTML = '<div class="vol-empty">Volunteer coordination isn’t set up in the database yet. Run <b>sbcmc-volunteers.sql</b> in the Supabase SQL editor.</div>'; return; }
   document.querySelectorAll('#volunteer-view .sch-toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.sub === volState.sub));
-  body.innerHTML = volState.sub === 'shifts' ? volShiftsHtml() : volPeopleHtml();
+  body.innerHTML = volShareHtml() + (volState.sub === 'shifts' ? volShiftsHtml() : volPeopleHtml());
 }
 function setVolunteerSubview(sub) { volState.sub = sub; volState.editing = null; volState.editingShift = null; volState.importRows = null; renderVolunteerView(); }
 
@@ -26157,7 +26215,10 @@ function volPeopleHtml() {
   const counts = types.map(t => [t, volState.people.filter(p => p.badge_type === t).length]).filter(c => c[1]);
   let html = '<div class="vol-stats">' + '<div><b>' + volState.people.length + '</b>people</div>'
     + counts.map(c => '<div><b>' + c[1] + '</b>' + escapeHtml(c[0]) + '</div>').join('')
-    + '<div><b>' + volState.people.filter(p => !p.badge_printed_at).length + '</b>badges to print</div></div>';
+    + '<div><b>' + volState.people.filter(p => !p.badge_printed_at).length + '</b>badges to print</div>'
+    + (volState.tshirts ? '<div title="' + volAttr(VOL_TSHIRT_SIZES.map(z => z + ': ' + volState.people.filter(p => p.tshirt_size === z).length).filter(x => !/: 0$/.test(x)).join(', ') || 'No sizes yet') + '"><b>'
+      + volState.people.filter(p => p.tshirt_size).length + '</b>shirt sizes in' + (volState.people.some(p => p.tshirt_size) ? ' · ' + escapeHtml(VOL_TSHIRT_SIZES.map(z => [z, volState.people.filter(p => p.tshirt_size === z).length]).filter(c => c[1]).map(c => c[0] + ' ' + c[1]).join(', ')) : '') + '</div>' : '')
+    + '</div>';
   html += '<div class="vol-toolbar"><input class="vol-input" type="search" placeholder="Search name, email, phone, church" value="' + volAttr(volState.q) + '" oninput="volState.q = this.value; volRefreshList()">'
     + '<select class="vol-input" style="max-width:170px;" onchange="volState.type = this.value; volRefreshList()"><option value="">All badge types</option>'
     + types.map(t => '<option' + (volState.type === t ? ' selected' : '') + '>' + escapeHtml(t) + '</option>').join('') + '</select>'
@@ -26176,9 +26237,14 @@ function volListHtml(list) {
   if (!list.length) return '<div class="vol-empty">No one matches that search.</div>';
   const edit = volCanEdit();
   return '<div class="sp-table-wrap"><table class="sp-table vol-table"><thead><tr><th style="width:24%">Name</th><th style="width:13%">Badge</th><th style="width:24%">Contact</th><th style="width:9%">Shifts</th><th style="width:14%">Badge printed</th><th style="width:16%"></th></tr></thead><tbody>'
-    + list.map(p => '<tr class="sp-row"><td class="sp-org">' + escapeHtml(p.name) + (p.church ? '<div class="sp-sub">' + escapeHtml(p.church) + '</div>' : '') + '</td>'
+    + list.map(p => '<tr class="sp-row"><td class="sp-org">' + escapeHtml(p.name)
+      + (p.source === 'signup' ? '<span class="vol-tag">Signed up online</span>' : '') + (p.is_adult === false ? '<span class="vol-tag vol-minor">Under 18</span>' : '')
+      + (p.church ? '<div class="sp-sub">' + escapeHtml(p.church) + '</div>' : '') + volAvailHtml(p)
+      + (volState.tshirts && p.tshirt_size ? '<div class="vol-avail">Shirt: ' + escapeHtml(p.tshirt_size) + '</div>' : '') + '</td>'
       + '<td data-label="Badge"><span class="vol-chip">' + escapeHtml(p.badge_type) + '</span></td>'
-      + '<td data-label="Contact">' + escapeHtml(p.email || '') + (p.phone ? '<div class="sp-sub">' + escapeHtml(p.phone) + '</div>' : '') + '</td>'
+      + '<td data-label="Contact">' + escapeHtml(p.email || '') + (p.phone ? '<div class="sp-sub">' + escapeHtml(p.phone) + '</div>' : '')
+      + (p.emergency_name || p.emergency_phone ? '<div class="vol-avail">Emergency: ' + escapeHtml(p.emergency_name || '') + (p.emergency_relationship ? ' (' + escapeHtml(p.emergency_relationship) + ')' : '')
+        + (p.emergency_phone ? ' · ' + escapeHtml(p.emergency_phone) : '') + '</div>' : '<div class="vol-avail" style="color:#a52620;">No emergency contact</div>') + '</td>'
       + '<td data-label="Shifts">' + volShiftCount(p.id) + '</td>'
       + '<td data-label="Badge printed">' + (p.badge_printed_at ? escapeHtml(new Date(p.badge_printed_at).toLocaleDateString([], { month: 'short', day: 'numeric' })) : '<span class="hint">Not yet</span>') + '</td>'
       + '<td class="vol-actions"><button class="vol-link" onclick="volPrintBadges([\'' + p.id + '\'])">' + (p.badge_printed_at ? 'Reprint' : 'Print') + '</button>'
@@ -26197,6 +26263,9 @@ function volFormHtml() {
   return '<div class="vol-card"><h3>' + (e.id ? 'Edit ' + escapeHtml(e.name) : 'Add a person') + '</h3><div class="vol-grid">'
     + f('name', 'Name on badge *') + f('badge_type', 'Badge type', 'list="vol-types"') + f('email', 'Email', 'type="email"') + f('phone', 'Phone', 'type="tel"')
     + f('church', 'Church / organization') + f('notes', 'Notes')
+    + f('emergency_name', 'Emergency contact') + f('emergency_phone', 'Emergency phone', 'type="tel"') + f('emergency_relationship', 'Relationship')
+    + (volState.tshirts ? '<label class="vol-field"><span>T-shirt size</span><select class="vol-input" id="vol-f-tshirt_size"><option value="">Not given</option>'
+      + VOL_TSHIRT_SIZES.map(z => '<option' + (e.tshirt_size === z ? ' selected' : '') + '>' + z + '</option>').join('') + '</select></label>' : '')
     + '</div><datalist id="vol-types">' + VOL_BADGE_TYPES.map(t => '<option value="' + t + '">').join('') + '</datalist>'
     + '<div class="vol-row"><button class="sp-add-btn" onclick="volSave()"' + (volState.busy ? ' disabled' : '') + '>Save</button><button class="sp-add-btn vol-ghost" onclick="volState.editing = null; renderVolunteerView()">Cancel</button>'
     + (e.id ? '<button class="vol-link vol-danger" onclick="volDelete(\'' + e.id + '\')">Remove from list</button>' : '') + '</div></div>';
@@ -26204,6 +26273,8 @@ function volFormHtml() {
 async function volSave() {
   const v = k => (document.getElementById('vol-f-' + k).value || '').trim();
   const row = { name: v('name'), badge_type: v('badge_type') || 'Volunteer', email: v('email').toLowerCase() || null, phone: v('phone') || null, church: v('church') || null, notes: v('notes') || null };
+  if (document.getElementById('vol-f-tshirt_size')) row.tshirt_size = v('tshirt_size') || null;
+  row.emergency_name = v('emergency_name') || null; row.emergency_phone = v('emergency_phone') || null; row.emergency_relationship = v('emergency_relationship') || null;
   if (!row.name) { toast('Name is required.'); return; }
   volState.busy = true;
   const id = volState.editing.id;
@@ -26278,8 +26349,8 @@ async function volImport() {
   toast('Added ' + fresh.length + ' ' + (fresh.length === 1 ? 'person' : 'people') + '.');
 }
 function volExportPeople() {
-  const head = ['Name', 'Badge Type', 'Email', 'Phone', 'Church', 'Notes', 'Shifts', 'Badge Printed'];
-  const lines = [head.join(',')].concat(volFiltered().map(p => [p.name, p.badge_type, p.email, p.phone, p.church, p.notes,
+  const head = ['Name', 'Badge Type', 'Email', 'Phone', 'Church', 'Notes', 'T-shirt Size', 'Emergency Contact', 'Emergency Phone', 'Emergency Relationship', 'Shifts', 'Badge Printed'];
+  const lines = [head.join(',')].concat(volFiltered().map(p => [p.name, p.badge_type, p.email, p.phone, p.church, p.notes, p.tshirt_size || '', p.emergency_name || '', p.emergency_phone || '', p.emergency_relationship || '',
     volState.assigns.filter(a => a.volunteer_id === p.id).map(a => volShiftLabel(volState.shifts.find(s => s.id === a.shift_id))).filter(Boolean).join('; '),
     p.badge_printed_at ? p.badge_printed_at.slice(0, 10) : ''].map(csvEscape).join(',')));
   volDownload('SBCMC-Volunteers-' + activeConferenceYear + '.csv', lines.join('\r\n'));
@@ -26290,6 +26361,221 @@ function volDownload(name, text) {
   a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---- self sign-up (public page ?view=volunteer, and how it shows up for coordinators) ----
+// Day parts on the form. Keep in sync with volunteer_signup_options() in sbcmc-volunteer-signup.sql.
+const VOL_PARTS = [
+  { key: 'morning', label: 'Morning', hint: 'before noon', from: '00:00', to: '12:00' },
+  { key: 'afternoon', label: 'Afternoon', hint: 'noon to 5 PM', from: '12:00', to: '17:00' },
+  { key: 'evening', label: 'Evening', hint: 'after 5 PM', from: '17:00', to: '24:00' }
+];
+const VOL_SIGNUP_URL = 'https://planner.sbcmc.org/volunteer/';
+const VOL_MYSHIFTS_URL = 'https://planner.sbcmc.org/myshifts/';
+const VOL_TSHIRT_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL']; // adult sizes; keep in sync with sbcmc-volunteer-emergency.sql
+// "Questions? Contact ..." line on the public pages; c = { contact_email, contact_phone } from volunteer_signup_options.
+function volContactHtml(c) {
+  const email = (c && c.contact_email) || 'info@sbcmc.org', phone = c && c.contact_phone;
+  return 'email <a href="mailto:' + volAttr(email) + '">' + escapeHtml(email) + '</a>'
+    + (phone ? ' or call <a href="tel:' + volAttr(phone.replace(/[^\d+]/g, '')) + '">' + escapeHtml(phone) + '</a>' : '');
+}
+async function volSaveContact() {
+  const email = (document.getElementById('vol-contact-email').value || '').trim().toLowerCase();
+  const phone = (document.getElementById('vol-contact-phone').value || '').trim();
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('That email address doesn’t look right.', 'error'); return; }
+  if (phone && phone.replace(/\D/g, '').length < 7) { toast('That phone number looks too short.', 'error'); return; }
+  const { error } = await sbClient.from('volunteer_settings').upsert({ conference_year: activeConferenceYear, contact_email: email || null, contact_phone: phone || null, updated_at: new Date().toISOString() });
+  if (error) { toast('Couldn’t save — ' + errDetail(error), 'error'); return; }
+  volState.contactEmail = email; volState.contactPhone = phone;
+  renderVolunteerView();
+  toast('Saved. Volunteers will see ' + (email || 'info@sbcmc.org') + (phone ? ' and ' + phone : '') + '.');
+}
+async function volSetTshirts(on) {
+  const { error } = await sbClient.from('volunteer_settings').upsert({ conference_year: activeConferenceYear, tshirts_enabled: on, updated_at: new Date().toISOString() });
+  if (error) { toast('Couldn’t save — ' + errDetail(error), 'error'); renderVolunteerView(); return; }
+  volState.tshirts = on;
+  renderVolunteerView();
+  toast(on ? 'The sign-up form now asks for a t-shirt size.' : 'T-shirt sizes are turned off. The sign-up form no longer asks.');
+}
+function volShareHtml() {
+  const signups = volState.people.filter(p => p.source === 'signup').length;
+  return '<div class="vol-share"><span>Volunteer sign-up link:</span><code>' + VOL_SIGNUP_URL + '</code>'
+    + '<button class="vol-link" onclick="navigator.clipboard.writeText(VOL_SIGNUP_URL).then(() => toast(\'Link copied.\'))">Copy</button>'
+    + '<a class="vol-link" href="' + VOL_SIGNUP_URL + '" target="_blank" rel="noopener">Open</a>'
+    + '<span style="margin-left:12px;">Shift lookup:</span><code>' + VOL_MYSHIFTS_URL + '</code>'
+    + '<button class="vol-link" onclick="navigator.clipboard.writeText(VOL_MYSHIFTS_URL).then(() => toast(\'Link copied.\'))">Copy</button>'
+    + (volCanEdit() ? '<label style="display:flex;align-items:center;gap:6px;margin-left:12px;cursor:pointer;"><input type="checkbox"' + (volState.tshirts ? ' checked' : '') + ' onchange="volSetTshirts(this.checked)"> Ask for t-shirt size</label>' : '')
+    + '<span class="hint" style="margin-left:auto;">' + signups + ' signed up online · times on the form come from the shifts</span></div>'
+    + '<div class="vol-share" style="margin-top:-6px;"><b>Volunteers contact:</b>'
+    + (volCanEdit()
+      ? '<input id="vol-contact-email" class="vol-input" type="email" placeholder="info@sbcmc.org" value="' + volAttr(volState.contactEmail || '') + '" style="width:220px;">'
+        + '<input id="vol-contact-phone" class="vol-input" type="tel" placeholder="Phone (optional)" value="' + volAttr(volState.contactPhone || '') + '" style="width:160px;">'
+        + '<button class="vol-link" onclick="volSaveContact()">Save</button><span class="hint">Shown on the sign-up and shift lookup pages. Blank email uses info@sbcmc.org.</span>'
+      : '<span>' + escapeHtml(volState.contactEmail || 'info@sbcmc.org') + (volState.contactPhone ? ' · ' + escapeHtml(volState.contactPhone) : '') + '</span>')
+    + '</div>';
+}
+// Which day parts a shift touches, e.g. a 4-6 PM shift needs afternoon + evening.
+function volShiftParts(s) {
+  const st = (s.start_time || '').slice(0, 5), en = (s.end_time || '').slice(0, 5);
+  return VOL_PARTS.filter(p => st < p.to && en > p.from).map(p => s.shift_date + ':' + p.key);
+}
+// 'full' = marked every part the shift touches, 'partial' = some, null = none (or never said).
+function volAvailFor(s, p) {
+  const have = new Set(p.availability || []);
+  const need = volShiftParts(s);
+  const n = need.filter(k => have.has(k)).length;
+  return !need.length || !n ? null : n === need.length ? 'full' : 'partial';
+}
+function volAvailHtml(p) {
+  const bits = [];
+  if ((p.availability || []).length) {
+    const byDay = {};
+    p.availability.slice().sort().forEach(k => { const [d, part] = k.split(':'); (byDay[d] = byDay[d] || []).push((VOL_PARTS.find(x => x.key === part) || {}).label || part); });
+    bits.push('Free: ' + Object.keys(byDay).map(d => escapeHtml(volDateLabel(d).split(',')[0].slice(0, 3)) + ' ' + byDay[d].map(x => x.toLowerCase()).join('/')).join(', '));
+  }
+  if ((p.interests || []).length) bits.push('Interested in: ' + p.interests.map(escapeHtml).join(', '));
+  return bits.length ? '<div class="vol-avail">' + bits.join('<br>') + '</div>' : '';
+}
+// "+ Add someone" list for a shift: free for the whole shift first, then part of it, then everyone else.
+// ★ = asked for this job. People already on an overlapping shift go last, marked busy.
+function volOptionGroupsHtml(s, options, busyIds) {
+  const groups = { full: [], partial: [], none: [], busy: [] };
+  options.forEach(p => groups[busyIds.has(p.id) ? 'busy' : (volAvailFor(s, p) || 'none')].push(p));
+  const rank = p => ((p.interests || []).includes(s.title) ? 0 : 1);
+  const opt = p => '<option value="' + p.id + '">' + ((p.interests || []).includes(s.title) ? '★ ' : '') + escapeHtml(p.name)
+    + ' (' + escapeHtml(p.badge_type) + ')' + (p.is_adult === false ? ' · under 18' : '') + ' · ' + volShiftCount(p.id) + ' shift' + (volShiftCount(p.id) === 1 ? '' : 's') + '</option>';
+  return [['full', 'Free for this whole shift'], ['partial', 'Free for part of it'], ['none', 'Didn’t mark this time'], ['busy', 'Busy then (another shift)']]
+    .filter(g => groups[g[0]].length)
+    .map(g => '<optgroup label="' + g[1] + '">' + groups[g[0]].sort((a, b) => rank(a) - rank(b) || volShiftCount(a.id) - volShiftCount(b.id) || a.name.localeCompare(b.name)).map(opt).join('') + '</optgroup>').join('');
+}
+
+function isMyShiftsViewMode() {
+  try { return new URLSearchParams(window.location.search).get('view') === 'myshifts'; } catch (e) { return false; }
+}
+let msh = { busy: false, email: '', result: undefined };
+async function initMyShiftsView() {
+  document.body.classList.add('myshifts-mode');
+  document.title = 'My volunteer shifts | SBCMC 2027';
+  document.getElementById('myshifts-public-view').style.display = 'block';
+  if (!isSupabaseConfigured()) { document.getElementById('msh-body').innerHTML = '<div class="dv-loading">Shift lookup isn’t available right now. Please email info@sbcmc.org.</div>'; return; }
+  try { await loadConferenceYears(); } catch (e) { /* falls back to the default year */ }
+  try { const { data } = await sbClient.rpc('volunteer_signup_options', { p_year: activeConferenceYear }); msh.contact = data || null; } catch (e) { msh.contact = null; }
+  mshRender();
+}
+function mshRender() {
+  const body = document.getElementById('msh-body');
+  let html = '<div class="vsu-section"><p style="margin:0 0 10px;font-size:13.5px;color:var(--ink-soft);">Type the email you used to sign up to volunteer.</p>'
+    + '<div class="msh-row"><input id="msh-email" type="email" autocomplete="email" placeholder="you@example.com" value="' + volAttr(msh.email) + '" onkeydown="if (event.key === \'Enter\') mshLookup()">'
+    + '<button class="sp-add-btn" onclick="mshLookup()"' + (msh.busy ? ' disabled' : '') + '>' + (msh.busy ? 'Looking…' : 'Show my shifts') + '</button></div></div>';
+  const r = msh.result;
+  if (r === null) {
+    html += '<div class="vsu-section"><h2>We couldn’t find that email</h2><p style="margin:0;">Check the spelling, or try another email you might have used. Not signed up yet? <a href="/volunteer/">Sign up to volunteer</a>. Questions? ' + volContactHtml(msh.contact).replace(/^e/, 'E') + '.</p></div>';
+  } else if (r && !r.shifts.length) {
+    html += '<div class="vsu-section"><h2>Hi ' + escapeHtml(r.first_name) + '!</h2><p style="margin:0;">You’re signed up, but you haven’t been placed in a shift yet. Our volunteer coordinator will be in touch. Check back here any time.</p></div>';
+  } else if (r) {
+    const days = Array.from(new Set(r.shifts.map(x => x.date)));
+    html += '<div class="vsu-section"><h2>Hi ' + escapeHtml(r.first_name) + '!</h2><p style="margin:0 0 4px;">You’re serving ' + r.shifts.length + ' shift' + (r.shifts.length === 1 ? '' : 's') + '. Thank you!</p>'
+      + days.map(d => '<div class="msh-day">' + escapeHtml(volDateLabel(d)) + '</div>' + r.shifts.filter(x => x.date === d).map(x => '<div class="msh-shift"><b>' + escapeHtml(x.title) + '</b>'
+        + '<span>' + volTime(x.start) + '–' + volTime(x.end) + (x.location ? ' · ' + escapeHtml(x.location) : '') + '</span>'
+        + (x.notes ? '<span>' + escapeHtml(x.notes) + '</span>' : '') + '</div>').join('')).join('')
+      + '<p style="margin:14px 0 0;">Need to change something? ' + volContactHtml(msh.contact).replace(/^e/, 'E') + '.</p></div>';
+  }
+  body.innerHTML = html;
+}
+async function mshLookup() {
+  if (msh.busy) return;
+  const email = ((document.getElementById('msh-email') || {}).value || '').trim();
+  msh.email = email;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Please type a valid email address.'); return; }
+  msh.busy = true; mshRender();
+  const { data, error } = await sbClient.rpc('volunteer_my_shifts', { p_year: activeConferenceYear, p_email: email });
+  msh.busy = false;
+  if (error) { mshRender(); toast('Couldn’t look that up. Please try again.', 'error'); return; }
+  msh.result = data || null;
+  mshRender();
+}
+
+function isVolunteerSignupViewMode() {
+  try { return new URLSearchParams(window.location.search).get('view') === 'volunteer'; } catch (e) { return false; }
+}
+let vsu = null; // { options, busy, error, done }
+async function initVolunteerSignupView() {
+  document.body.classList.add('volunteer-signup-mode');
+  document.title = 'Volunteer at SBCMC 2027';
+  document.getElementById('volunteer-public-view').style.display = 'block';
+  const body = document.getElementById('vsu-body');
+  if (!isSupabaseConfigured()) { body.innerHTML = '<div class="dv-loading">Volunteer sign-up isn’t available right now. Please email info@sbcmc.org.</div>'; return; }
+  try { await loadConferenceYears(); } catch (e) { /* falls back to the default year */ }
+  const { data, error } = await sbClient.rpc('volunteer_signup_options', { p_year: activeConferenceYear });
+  if (error || !data) { body.innerHTML = '<div class="dv-loading">Volunteer sign-up isn’t available right now. Please check back soon, or email info@sbcmc.org.</div>'; return; }
+  vsu = { options: data, busy: false, error: '', done: '' };
+  vsuRender();
+}
+function vsuRender() {
+  const body = document.getElementById('vsu-body');
+  if (vsu.done) {
+    body.innerHTML = '<div class="vsu-section" style="text-align:center;"><h2>Thank you' + (vsu.done === 'updated' ? ', we updated your sign-up' : ' for signing up') + '!</h2>'
+      + '<p style="margin:8px 0 0;">Our volunteer coordinator will place you in shifts and confirm with you before the conference. Questions? ' + volContactHtml(vsu.options).replace(/^e/, 'E') + '.</p>'
+      + '<p style="margin:8px 0 0;">Once you’ve been placed, you can check your shifts any time at <a href="/myshifts/">planner.sbcmc.org/myshifts</a>.</p>'
+      + '<p style="margin-top:14px;"><button class="vol-link" onclick="vsu.done = \'\'; vsuRender(); window.scrollTo(0, 0);">Sign up someone else</button></p></div>';
+    return;
+  }
+  const slots = vsu.options.slots || [], jobs = vsu.options.jobs || [];
+  if (!slots.length) { body.innerHTML = '<div class="dv-loading">Volunteer sign-up opens soon. Please check back, or email info@sbcmc.org.</div>'; return; }
+  const days = Array.from(new Set(slots.map(x => x.day)));
+  const field = (id, label, type, extra) => '<label class="spv-field">' + label + '<input id="vsu-' + id + '" type="' + (type || 'text') + '" ' + (extra || '') + '></label>';
+  body.innerHTML = '<p class="hint" style="margin:0 0 14px;">Thank you for serving! Tell us when you’re available and what you’d enjoy doing. Our volunteer coordinator will place you in shifts and confirm with you before the conference, April 11–14, 2027 at Hunter Street Baptist Church in Hoover, AL.</p>'
+    + (vsu.error ? '<div class="vsu-error">' + escapeHtml(vsu.error) + '</div>' : '')
+    + '<div class="vsu-section"><h2>About you</h2><div class="vsu-grid">'
+    + field('name', 'Full name *', 'text', 'maxlength="120" autocomplete="name"') + field('email', 'Email *', 'email', 'maxlength="200" autocomplete="email"')
+    + field('phone', 'Mobile phone', 'tel', 'maxlength="40" autocomplete="tel"') + field('church', 'Church or organization', 'text', 'maxlength="160"')
+    + '</div><div class="spv-field" style="margin-top:4px;">Are you 18 or older? *<div class="vsu-radio" style="margin-top:6px;font-weight:400;">'
+    + '<label><input type="radio" name="vsu-adult" value="yes"> Yes</label><label><input type="radio" name="vsu-adult" value="no"> No</label></div></div>'
+    + (vsu.options.tshirts ? '<label class="spv-field" style="max-width:240px;">Volunteer t-shirt size<select id="vsu-tshirt" class="spv-textarea" style="margin-top:4px;"><option value="">Choose a size (adult)</option>'
+      + VOL_TSHIRT_SIZES.map(z => '<option>' + z + '</option>').join('') + '</select></label>' : '')
+    + '</div>'
+    + '<div class="vsu-section"><h2>Emergency contact *</h2><p>Someone we can call if you’re hurt or unwell while serving.</p><div class="vsu-grid">'
+    + field('ename', 'Contact name *', 'text', 'maxlength="120"') + field('ephone', 'Contact phone *', 'tel', 'maxlength="40"')
+    + field('erel', 'Relationship to you', 'text', 'maxlength="60" placeholder="e.g. Spouse, Parent"') + '</div></div>'
+    + '<div class="vsu-section"><h2>When can you help? *</h2><p>Check every time you’re available. You won’t be scheduled for all of them.</p><div class="vsu-grid">'
+    + days.map(d => '<div class="vsu-day"><b>' + escapeHtml(volDateLabel(d)) + '</b>' + VOL_PARTS.filter(p => slots.some(x => x.day === d && x.part === p.key))
+      .map(p => '<label class="vsu-check"><input type="checkbox" name="vsu-time" value="' + d + ':' + p.key + '"><span>' + p.label + ' <small>' + p.hint + '</small></span></label>').join('') + '</div>').join('')
+    + '</div></div>'
+    + (jobs.length ? '<div class="vsu-section"><h2>What would you like to do?</h2><p>Optional. Pick any that interest you and we’ll do our best to match.</p><div class="vsu-grid">'
+      + jobs.map(j => '<label class="vsu-check"><input type="checkbox" name="vsu-job" value="' + volAttr(j) + '"><span>' + escapeHtml(j) + '</span></label>').join('') + '</div></div>' : '')
+    + '<div class="vsu-section"><h2>Anything we should know?</h2><textarea id="vsu-notes" class="spv-textarea" rows="3" maxlength="1000" placeholder="Skills, accessibility needs, who you’re serving with…"></textarea></div>'
+    + '<div class="vsu-hp" aria-hidden="true"><label>Website <input id="vsu-website" tabindex="-1" autocomplete="off"></label></div>'
+    + '<button class="sp-add-btn vsu-submit" onclick="vsuSubmit()"' + (vsu.busy ? ' disabled' : '') + '>' + (vsu.busy ? 'Sending…' : 'Sign me up') + '</button>'
+    + '<p class="hint" style="text-align:center;margin-top:10px;">We use your information only to coordinate volunteers for SBCMC 2027.</p>';
+}
+async function vsuSubmit() {
+  if (vsu.busy) return;
+  const v = id => ((document.getElementById('vsu-' + id) || {}).value || '').trim();
+  const checked = name => Array.from(document.querySelectorAll('input[name="' + name + '"]:checked')).map(x => x.value);
+  const adult = (document.querySelector('input[name="vsu-adult"]:checked') || {}).value;
+  const keep = { name: v('name'), email: v('email'), phone: v('phone'), church: v('church'), notes: v('notes'), tshirt: v('tshirt'), ename: v('ename'), ephone: v('ephone'), erel: v('erel'), adult, times: checked('vsu-time'), jobs: checked('vsu-job') };
+  const fail = msg => { vsu.error = msg; vsuRender(); vsuRestore(keep); window.scrollTo(0, 0); };
+  if (v('website')) { vsu.done = 'added'; vsuRender(); return; } // bots fill the hidden field
+  if (!keep.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(keep.email)) return fail('Please enter your name and a valid email address.');
+  if (!adult) return fail('Please tell us whether you’re 18 or older.');
+  if (!keep.ename || keep.ephone.replace(/\D/g, '').length < 7) return fail('Please give an emergency contact name and phone number.');
+  if (!keep.times.length) return fail('Please check at least one time you can help.');
+  vsu.busy = true; vsu.error = ''; vsuRender(); vsuRestore(keep);
+  const { data, error } = await sbClient.rpc('volunteer_signup', { p_year: activeConferenceYear, p_name: keep.name, p_email: keep.email, p_phone: keep.phone,
+    p_church: keep.church, p_is_adult: adult === 'yes', p_availability: keep.times, p_interests: keep.jobs, p_notes: keep.notes, p_tshirt_size: keep.tshirt || null,
+    p_emergency_name: keep.ename, p_emergency_phone: keep.ephone, p_emergency_relationship: keep.erel || null });
+  vsu.busy = false;
+  if (error || !['added', 'updated'].includes(data)) {
+    return fail(data === 'no_times' ? 'Those times are no longer available. Please check the times again.' : data === 'invalid_contact' ? 'Please enter your name and a valid email address.' : data === 'no_emergency' ? 'Please give an emergency contact name and phone number.' : 'Something went wrong sending your sign-up. Please try again, or email info@sbcmc.org.');
+  }
+  vsu.done = data; vsuRender(); window.scrollTo(0, 0);
+}
+function vsuRestore(k) {
+  const set = (id, val) => { const el = document.getElementById('vsu-' + id); if (el) el.value = val || ''; };
+  ['name', 'email', 'phone', 'church', 'notes', 'tshirt', 'ename', 'ephone', 'erel'].forEach(f => set(f, k[f]));
+  document.querySelectorAll('input[name="vsu-adult"]').forEach(x => { x.checked = x.value === k.adult; });
+  document.querySelectorAll('input[name="vsu-time"]').forEach(x => { x.checked = k.times.includes(x.value); });
+  document.querySelectorAll('input[name="vsu-job"]').forEach(x => { x.checked = k.jobs.includes(x.value); });
 }
 
 // ---- shifts ----
@@ -26329,7 +26615,7 @@ function volShiftCardHtml(s) {
     + '<div class="vol-people">' + people.map(p => '<span class="vol-person">' + escapeHtml(p.name)
       + (edit ? '<button onclick="volUnassign(\'' + s.id + '\', \'' + p.id + '\')" aria-label="Remove">×</button>' : '') + '</span>').join('')
     + (edit && options.length ? '<select class="vol-input vol-add" onchange="if (this.value) volAssign(\'' + s.id + '\', this.value)"><option value="">+ Add someone…</option>'
-      + options.map(p => '<option value="' + p.id + '">' + escapeHtml(p.name) + ' (' + escapeHtml(p.badge_type) + ')' + (busyIds.has(p.id) ? ' — busy then' : '') + '</option>').join('') + '</select>' : '')
+      + volOptionGroupsHtml(s, options, busyIds) + '</select>' : '')
     + '</div></div>';
 }
 function volEditShift(id) {
@@ -26979,6 +27265,13 @@ if (isDriverViewMode()) {
   // in the URL, with limited edit controls (contact info, badge names, shipping notes,
   // materials upload, notes). No financial data, no other sponsors' data, ever loaded here.
   initSponsorPublicView();
+} else if (isMyShiftsViewMode()) {
+  // Public "my shifts" lookup by email: only volunteer_my_shifts(), which returns a first name and shift details.
+  initMyShiftsView();
+} else if (isVolunteerSignupViewMode()) {
+  // Public volunteer sign-up: talks to the database only through volunteer_signup_options /
+  // volunteer_signup, never to the volunteer tables (which hold contact details).
+  initVolunteerSignupView();
 } else if (isBreakoutViewMode()) {
   // Breakout sign-up: one private link per checkout group; talks to the database only through the
   // breakout_get/pick/unpick functions, never to the attendee tables directly.
