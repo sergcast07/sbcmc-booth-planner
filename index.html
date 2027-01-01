@@ -228,6 +228,8 @@ if (/[?&]view=checkin(&|$)/.test(location.search)) document.title = 'SBCMC Check
   .booth:active { cursor: grabbing; }
   .booth.dragging { opacity: 0.85; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,0.35); }
   .booth.editing { cursor: text; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-a-dark, #1740b8); z-index: 52; }
+  .booth-label .booth-code { display: block; font-weight: 800; }
+  .booth.editing .booth-label .booth-code { display: inline; }
   .booth-label {
     outline: none; padding: 0 2px; pointer-events: none; max-width: 100%; text-align: center;
     font-size: 9px; line-height: 1.05; white-space: normal; overflow: visible; word-break: break-word;
@@ -4303,6 +4305,11 @@ function boothMapLabel(b) {
   const sp = (typeof sponsors !== 'undefined') ? sponsors.find(s => s.linkedBoothId === b.id) : null;
   return sp ? sp.org : 'Open';
 }
+// The booth's spot code (E5, G12...) on its own bold line above the exhibitor's name, so the
+// floor plan shows where each code is.
+function setBoothLabel(labelSpan, b) {
+  labelSpan.innerHTML = '<b class="booth-code">' + escapeHtml(b.spotName || '') + '</b>' + escapeHtml(boothMapLabel(b));
+}
 
 // Re-paints every visible booth's label/tooltip on the current map from live sponsor-link
 // state, without tearing down and recreating the DOM (which would lose in-progress drag/rotate
@@ -4315,20 +4322,23 @@ function refreshBoothLabels() {
     if (!el) return;
     const labelSpan = el.querySelector('.booth-label');
     if (labelSpan && labelSpan.contentEditable !== 'true') {
-      labelSpan.textContent = boothMapLabel(b);
+      setBoothLabel(labelSpan, b);
       fitBoothLabel(el, labelSpan);
     }
     el.title = boothTitle(b);
   });
 }
 
+const SPOT_PREFIX = { e200: 'E', s200: 'G', w200: 'W', atrium: 'A' };
 function nextSpotName(mapId) {
+  const pre = SPOT_PREFIX[mapId] || 'Spot ';
+  const re = new RegExp('^' + pre.replace(/\s/g, '\\s') + '(\\d+)$');
   let maxN = 0;
   booths.filter(bb => bb.mapId === mapId).forEach(bb => {
-    const m = /^Spot (\d+)$/.exec(bb.spotName || '');
+    const m = re.exec(bb.spotName || '');
     if (m) maxN = Math.max(maxN, parseInt(m[1], 10));
   });
-  return 'Spot ' + (maxN + 1);
+  return pre + (maxN + 1);
 }
 
 function createBoothEl(b) {
@@ -4352,7 +4362,7 @@ function createBoothEl(b) {
 
   const label = document.createElement('span');
   label.className = 'booth-label';
-  label.textContent = boothMapLabel(b);
+  setBoothLabel(label, b);
   el.appendChild(label);
 
   const stalk = document.createElement('div');
@@ -4407,7 +4417,7 @@ function startEditSpotName(el, b, labelSpan) {
     el.classList.remove('editing');
     const text = labelSpan.textContent.trim();
     b.spotName = text || nextSpotName(b.mapId);
-    labelSpan.textContent = boothMapLabel(b);
+    setBoothLabel(labelSpan, b);
     fitBoothLabel(el, labelSpan);
     el.title = boothTitle(b);
     labelSpan.removeEventListener('blur', commit);
@@ -26437,7 +26447,7 @@ function volContactHtml(c) {
 // for the web, unchanged, with the app's map images beside it (see venue-maps/README.md to rebuild). The
 // rooms, the walking network and the restroom/elevator markers are read live from the app's database the
 // same way the app reads them, so a route here is the route the app draws.
-// A spot is saved as map_key: 'room:<area id>::<pin id>' (an app room), 'L1'/'L2' + x/y (a point on that
+// A spot is saved as map_key: 'room:<area id>::<pin id>' (an app room), 'L1'/'L2'/'L3' + x/y (a point on that
 // level's campus map, fractions), or 'node:<walk node id>' (an entrance).
 const VM_APP_URL = 'https://bayjdaraeiwsujbolfdb.supabase.co';
 const VM_APP_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJheWpkYXJhZWl3c3VqYm9sZmRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2MjQxODcsImV4cCI6MjA5NjIwMDE4N30.XzAum7ZLY30EfYrsJvbRVad0M6wvTTbXL69wgA3jztk'; // the app's public (anon) key, the same one shipped in the app
@@ -26448,7 +26458,7 @@ function vmLoad() {
   if (vmLoading) return vmLoading;
   vmLoading = (async () => {
     if (!window.SBCMCMap) await new Promise((res, rej) => {
-      const s = document.createElement('script'); s.src = '/venue-maps/sbcmc-map.js?v=1'; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+      const s = document.createElement('script'); s.src = '/venue-maps/sbcmc-map.js?v=2'; s.onload = res; s.onerror = rej; document.head.appendChild(s);
     });
     const M = window.SBCMCMap;
     const h = { apikey: VM_APP_KEY, Authorization: 'Bearer ' + VM_APP_KEY };
@@ -26458,7 +26468,7 @@ function vmLoad() {
     const graph = M.parseWalkGraph(val('walk_graph')) || M.DEFAULT_WALK_GRAPH;
     const amenities = vmParseAmenities(val('map_amenities')) || M.AMENITIES;
     // Same as the app's elevatorsOf() (lib/amenities.ts).
-    const elevators = ['1', '2'].flatMap(level => (amenities[level] || []).filter(m => m.kind === 'elevator')
+    const elevators = ['1', '2', '3'].flatMap(level => (amenities[level] || []).filter(m => m.kind === 'elevator')
       .map(m => ({ level, x: m.x, y: m.y, name: m.label.replace(/^Elevator(, )?/, '') || undefined })));
     // Same as the app's roomOptions() (lib/startPoint.ts): every pin on the connected floor maps.
     const rooms = (Array.isArray(areas) ? areas : []).filter(a => M.pinLevel(a.id)).flatMap(a => (a.hotspots || [])
@@ -26476,12 +26486,14 @@ function vmParseAmenities(raw) {
   try {
     const v = JSON.parse(raw || '');
     if (!v || !Array.isArray(v['1']) || !Array.isArray(v['2'])) return null;
+    const M = window.SBCMCMap;
     const lvl = list => list.filter(m => m && (m.kind === 'restroom' || m.kind === 'elevator') && typeof m.x === 'number' && typeof m.y === 'number')
       .map(m => ({ key: String(m.id), x: m.x, y: m.y, kind: m.kind, label: (m.kind === 'elevator' ? 'Elevator' : 'Restrooms') + (m.name ? ', ' + m.name : '') }));
-    return { '1': lvl(v['1']), '2': lvl(v['2']) };
+    // Level 3 (E300) came later: until markers are saved for it, the app's built-in ones are used.
+    return { '1': lvl(v['1']), '2': lvl(v['2']), '3': Array.isArray(v['3']) ? lvl(v['3']) : (M && M.AMENITIES['3']) || [] };
   } catch (e) { return null; }
 }
-function vmKeyValid(key) { return typeof key === 'string' && /^(room:.+|L[12]|node:.+)$/.test(key); }
+function vmKeyValid(key) { return typeof key === 'string' && /^(room:.+|L[123]|node:.+)$/.test(key); }
 function vmAreaAt(d, level, x, y) {
   const b = (d.M.STITCH[level] || []).find(s => { const r = d.M.stitchRect(s); return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; });
   return b ? b.id : undefined;
@@ -26625,6 +26637,13 @@ function vmMount(el, o) {
   }, { passive: false });
   const start = () => { if (o.view) { s = o.view.s; tx = o.view.tx; ty = o.view.ty; apply(); } else fit(o.focus || null); };
   if (view.clientWidth) start(); else requestAnimationFrame(start);
+  // Keep the same view when the map changes size (window resized, phone turned).
+  let lastW = view.clientWidth;
+  if (window.ResizeObserver) new ResizeObserver(() => {
+    const w = view.clientWidth; if (!w || w === lastW) return;
+    if (lastW) { tx *= w / lastW; ty *= w / lastW; apply(); } else start();
+    lastW = w;
+  }).observe(view);
 }
 
 // Walking directions, like the app's directions screen (app/directions.tsx): steps, then a map of each floor
@@ -26710,7 +26729,7 @@ function volShiftDirHtml(x, ck) {
       starts: ck && vmKeyValid(ck.map) ? [{ key: ck.map, x: ck.x, y: ck.y, label: 'Volunteer check-in' }] : [] })
     + '</details>';
 }
-// Spot picker (coordinator): an app room from the list, or a click anywhere on the Level 1 / Level 2 map.
+// Spot picker (coordinator): an app room from the list, or a click anywhere on the Level 1, 2 or 3 map.
 // target 'checkin' saves straight to settings; 'shift' updates the shift being edited (saved with the shift)
 // without re-rendering the form, so typed-but-unsaved fields are kept.
 let volPicker = null;
@@ -26737,7 +26756,7 @@ function volRenderPicker() {
   el.innerHTML = '<div class="vmp-card"><h3 style="margin:0 0 8px;">' + (pk.target === 'checkin' ? 'Where is volunteer check-in?' : 'Where does this shift serve?') + '</h3>'
     + '<div class="vm-opts"><select class="vol-input" style="max-width:320px;" onchange="volPickRoom(this.value)"><option value="">Pick a room…</option>'
     + groups.map(g => '<optgroup label="' + volAttr(g.name) + '">' + g.rooms.map(r => '<option value="' + volAttr(r.key) + '"' + (r.key === pk.key ? ' selected' : '') + '>' + escapeHtml(r.label) + '</option>').join('') + '</optgroup>').join('')
-    + '</select><span class="vm-lvbtns">' + ['1', '2'].map(l => '<button type="button" class="' + (l === pk.level ? 'on' : '') + '" onclick="volPicker.level = \'' + l + '\'; volPicker.view = null; volRenderPicker()">Level ' + l + '</button>').join('') + '</span></div>'
+    + '</select><span class="vm-lvbtns">' + ['1', '2', '3'].map(l => '<button type="button" class="' + (l === pk.level ? 'on' : '') + '" onclick="volPicker.level = \'' + l + '\'; volPicker.view = null; volRenderPicker()">Level ' + l + '</button>').join('') + '</span></div>'
     + '<p class="hint" style="margin:4px 0 8px;">Pick a room from the list, or click the map to drop a pin anywhere, like a table in a hallway. Drag to move the map; use + and − to zoom.</p>'
     + vmMapHtml({ level: pk.level, focusAreas: here ? [p.areaId] : [], dest: here ? { x: p.x, y: p.y, label: p.label } : null,
       focus: here && !pk.view ? { x: p.x - 0.14, y: p.y - 0.14, w: 0.28, h: 0.28 } : null, view: pk.view,
@@ -26759,7 +26778,7 @@ function volPickRoom(key) {
 function volClosePicker() { const el = document.getElementById('vmap-picker'); if (el) el.remove(); volPicker = null; }
 async function volPickerSave(remove) {
   const pk = volPicker; if (!pk) return;
-  const pt = !remove && /^L[12]$/.test(pk.key);
+  const pt = !remove && /^L[123]$/.test(pk.key);
   const pin = remove || !pk.key ? null : { map: pk.key, x: pt ? +(+pk.x).toFixed(4) : null, y: pt ? +(+pk.y).toFixed(4) : null };
   if (pk.target === 'checkin') {
     const { error } = await sbClient.from('volunteer_settings').upsert({ conference_year: activeConferenceYear, checkin_map: pin ? pin.map : null,
