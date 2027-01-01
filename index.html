@@ -20995,7 +20995,7 @@ function roomUses() {
   const add = (key, u) => { if (u.room && !uses[key]) uses[key] = u; else if (uses[key]) u.speakerIds.forEach(id => uses[key].speakerIds.add(id)); };
   scheduleSlots.forEach(slot => {
     if (slot.kind === 'breakout' || !slot.room) return;
-    add('slot|' + slot.id, { room: slot.room, slotId: slot.id, date: slot.date, start: slot.start, end: slot.end || slot.start, label: slot.label, breakout: false, speakerIds: new Set() });
+    add('slot|' + slot.id, { room: slot.room, slotId: slot.id, date: slot.date, start: slot.start, end: slot.end || slot.start, label: slot.label, breakout: false, kind: slot.kind, speakerIds: new Set() });
   });
   const occupied = new Set(); // trackName|slotId with at least one scheduled session
   const breakoutUse = (slot, track, room, speakerId) => add('bo|' + slot.id + '|' + track + '|' + room, {
@@ -21030,6 +21030,9 @@ function computeRoomConflicts() {
     for (let j = i + 1; j < uses.length; j++) {
       const a = uses[i], b = uses[j];
       if (a.room !== b.room || a.date !== b.date || !a.start || !b.start) continue;
+      // Two meals in the same dining room (e.g. CWC lunch alongside the Lunch A/B rotation in the
+      // Gym) share the space by design -- not a double-booking.
+      if (a.kind === 'meal' && b.kind === 'meal') continue;
       if (a.start < b.end && b.start < a.end) out.push({ room: a.room, date: a.date, a, b });
     }
   }
