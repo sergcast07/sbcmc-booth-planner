@@ -14581,6 +14581,9 @@ async function loadSponsorsFromDb() {
 
 function rowToSponsor(row) {
   row = rowForYear('sponsor', row, recordYear());
+  return snapRecordBaseline('sponsor', rowToSponsorRecord(row));
+}
+function rowToSponsorRecord(row) {
   return {
     id: row.id, org: row.org, contactName: row.contact_name || '', contactEmail: row.contact_email || '',
     contactPhone: row.contact_phone || '', package: row.package || '', trackerStatus: row.tracker_status || 'Prospective Sponsor',
@@ -14635,6 +14638,46 @@ function subscribeSponsorRealtime() {
 }
 
 let sponsorPushTimers = {};
+// ---- Stale-save protection (sponsors & speakers) ----
+// Saving used to upload this tab's whole copy of a record. A tab left open for a long time can
+// stop receiving live updates, so saving from it quietly put back old values over newer edits
+// made elsewhere (this wiped a speaker's bio and travel info on Jan 1, 2027). Now each record
+// remembers what it looked like when this tab last loaded or saved it (its baseline), and a
+// save re-reads the server copy and applies only the fields this tab actually changed on top.
+var recordBaselines = { sponsor: {}, speaker: {} };
+var recordSnapPaused = false;
+function snapRecordBaseline(kind, rec) {
+  if (!recordSnapPaused && rec && rec.id) recordBaselines[kind][rec.id] = JSON.parse(JSON.stringify(rec));
+  return rec;
+}
+function isPlainObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+// base = as this tab last saw it, mine = this tab now, theirs = server now. Fields this tab didn't
+// touch come from the server; fields it did touch keep this tab's value (objects merge key by key,
+// arrays and plain values are replaced whole).
+function mergeThreeWay(base, mine, theirs) {
+  if (JSON.stringify(mine) === JSON.stringify(base)) return theirs;
+  if (isPlainObj(mine) && isPlainObj(base) && isPlainObj(theirs)) {
+    const out = {};
+    new Set([...Object.keys(mine), ...Object.keys(base), ...Object.keys(theirs)]).forEach(k => {
+      const v = mergeThreeWay(base[k], mine[k], theirs[k]);
+      if (v !== undefined) out[k] = v;
+    });
+    return out;
+  }
+  return mine;
+}
+// Returns the record to save: this tab's edits applied over the server's current copy, or this
+// tab's copy unchanged when there's nothing to merge against (brand-new record, or no baseline).
+function mergeWithServer(kind, rec, currentRow, toRecord) {
+  const base = recordBaselines[kind][rec.id];
+  if (!base || !currentRow) return rec;
+  recordSnapPaused = true;
+  let theirs;
+  try { theirs = toRecord(currentRow); } finally { recordSnapPaused = false; }
+  const merged = mergeThreeWay(base, JSON.parse(JSON.stringify(rec)), JSON.parse(JSON.stringify(theirs)));
+  return merged || rec;
+}
+
 function pushSponsor(s) {
   if (!sbClient) return;
   clearTimeout(sponsorPushTimers[s.id]);
@@ -14643,6 +14686,12 @@ function pushSponsor(s) {
     const key = 'sponsor:' + s.id;
     const { data: current, error: readErr } = await sbClient.from(SPONSORS_TABLE).select('*').eq('id', s.id).maybeSingle();
     if (readErr) { reportWriteError(key, 'Couldn\u2019t save that change to ' + (s.org || 'this sponsor') + ' \u2014 it\u2019ll revert next reload.', readErr); return; }
+    const m = mergeWithServer('sponsor', s, current, rowToSponsor);
+    if (m !== s) {
+      // Pick up edits made elsewhere, so this tab shows them and its next save starts from them.
+      ['org', 'contactName', 'contactEmail', 'contactPhone', 'package', 'trackerStatus', 'linkedBoothId', 'sortOrder', 'data'].forEach(f => { if (m[f] !== undefined) s[f] = m[f]; });
+      if (!canView('sponsors.financial')) redactSponsorFinancials(s);
+    }
     let dataToSave = s.data;
     if (!canView('sponsors.financial')) {
       // This session's copy of `money` was blanked on load (see redactSponsorFinancials) --
@@ -14668,6 +14717,7 @@ function pushSponsor(s) {
     if (error) {
       reportWriteError(key, 'Couldn\u2019t save that change to ' + (s.org || 'this sponsor') + ' \u2014 it\u2019ll revert next reload.', error);
     } else {
+      snapRecordBaseline('sponsor', s);
       reportWriteSuccess(key);
     }
   }, 300);
@@ -18924,13 +18974,13 @@ function rowToSpeaker(row) {
     data.arrangement = '';
     data.logistics.local = true;
   }
-  return {
+  return snapRecordBaseline('speaker', {
     id: row.id, name: row.name || '',
     types,
     contactName: row.contact_name || '', contactEmail: row.contact_email || '', contactPhone: row.contact_phone || '',
     trackerStatus: row.tracker_status || 'Invited', sortOrder: row.sort_order || 0,
     data
-  };
+  });
 }
 
 async function loadSpeakersFromDb() {
@@ -18954,6 +19004,11 @@ function pushSpeaker(sp) {
     const key = 'speaker:' + sp.id;
     const { data: current, error: readErr } = await sbClient.from(SPEAKERS_TABLE).select('*').eq('id', sp.id).maybeSingle();
     if (readErr) { reportWriteError(key, 'Couldn\u2019t save that change to ' + (sp.name || 'this speaker') + ' \u2014 it\u2019ll revert next reload.', readErr); return; }
+    const m = mergeWithServer('speaker', sp, current, rowToSpeaker);
+    if (m !== sp) {
+      ['name', 'types', 'contactName', 'contactEmail', 'contactPhone', 'trackerStatus', 'sortOrder', 'data'].forEach(f => { if (m[f] !== undefined) sp[f] = m[f]; });
+      if (!canView('speakers.financial')) redactSpeakerFinancials(sp);
+    }
     let dataToSave = sp.data;
     if (!canView('speakers.financial')) {
       // Same reasoning as pushSponsor's equivalent guard -- this session's copy of `financial`
@@ -18970,6 +19025,7 @@ function pushSpeaker(sp) {
     if (error) {
       reportWriteError(key, 'Couldn\u2019t save that change to ' + (sp.name || 'this speaker') + ' \u2014 it\u2019ll revert next reload.', error);
     } else {
+      snapRecordBaseline('speaker', sp);
       reportWriteSuccess(key);
     }
   }, 300);
@@ -19053,6 +19109,96 @@ async function initSpeakerPublicView() {
     console.error('Speaker portal load failed:', err);
     bodyEl.innerHTML = '<div class="dv-loading">Couldn’t load your info — try refreshing.</div>';
   }
+}
+
+// Speaker/artist portal progress tracker -- same look as the sponsor portal's (spv-tracker /
+// spv-steps / spv-checklist), so a speaker can see at a glance what we already have from them
+// (Received), what they've sent that staff hasn't approved yet (In review) and what's left,
+// by date. Dates match the Jan 2027 speaker emails: session details, bio and headshot by
+// Jan 22 (program & app); lyrics/media Feb 1; lighting/playback Mar 1.
+const SKV_DUE = { program: '2027-01-22', media: '2027-02-01', tech: '2027-03-01' };
+const SKV_MILESTONES = [
+  { date: '2027-01-22', due: 'program', label: 'Jan 22', sub: 'Program & app' },
+  { date: '2027-02-01', due: 'media', label: 'Feb 1', sub: 'Lyrics & media' },
+  { date: '2027-03-01', due: 'tech', label: 'Mar 1', sub: 'Lighting & playback' },
+  { date: '2027-04-11', label: 'Apr 11', sub: 'Conference', always: true }
+];
+function speakerPortalItems(sp) {
+  const d = sp.data, pend = d.pendingChanges || {}, mats = d.materials || {}, need = d.materialsNeeded || {};
+  const lg = d.logistics || {}, prod = d.production || {};
+  const filled = v => v != null && v !== '' && !(Array.isArray(v) && !v.some(x => x && String(x).trim()));
+  const pendingHas = k => !!pend[k] && filled(pend[k].new);
+  const have = k => filled(mats[k]) || (MATERIAL_TEXT_COMPANION[k] && filled(mats[MATERIAL_TEXT_COMPANION[k]]));
+  const pendMat = k => pendingHas('materials.' + k) || (MATERIAL_TEXT_COMPANION[k] && pendingHas('materials.' + MATERIAL_TEXT_COMPANION[k]));
+  const keys = materialsForTypes(sp.types, d.arrangement);
+  const items = [];
+  const add = (key, label, due, done, review, go, hint) => items.push({ key, label, dueKey: due, done, review: !done && review, go, hint });
+  speakerBreakoutSessions(sp).forEach(x => {
+    const title = (x.title || '').trim();
+    const tbd = !title || /^(session title:?\s*)?tbd$|^panel: topic tbd$/i.test(title);
+    const isPanel = /^panel/i.test(title);
+    // A placeholder (the title repeated, or a word or two) doesn't count as a description yet.
+    const descText = (x.description || '').trim();
+    const descDone = descText.split(/\s+/).length >= 10 && descText.replace(/[?.!\s]+$/, '').toLowerCase() !== title.replace(/[?.!\s]+$/, '').toLowerCase();
+    if (isPanel && !descDone && !pendingHas('session.' + x.id + '.description')) return; // panel write-ups come from the panel's point person
+    add('session-' + x.id, (tbd ? 'Title and description: ' : 'Description: ') + (tbd ? (x.track || 'your breakout') : title), 'program',
+      descDone && !tbd, pendingHas('session.' + x.id + '.description') || pendingHas('session.' + x.id + '.title'), 'skv-sessions');
+  });
+  if (keys.includes('bio')) add('bio', 'Bio', 'program', filled(d.bio) || have('bio'), pendMat('bio'), 'skv-docs');
+  if (keys.includes('headshot')) add('headshot', 'Headshot or group photo', 'program', have('headshot') || (d.photoCandidates || []).length > 0, pendMat('headshot'), 'skv-docs');
+  if (speakerIsMusician(sp)) {
+    if (!lg.local) add('arrival', 'Arrival and travel plans', 'program', !!(lg.arrivalDate || lg.travelMethod || lg.flightInfo), false, 'skv-notes', 'Reply to our email or add it to the notes below');
+    add('travelers', 'Names for badges (everyone traveling with you)', 'program', (lg.badgeNames || []).some(n => n && n.trim()), false, 'skv-notes', 'Reply to our email or add them to the notes below');
+    add('stagePlot', 'Stage plot and AV needs', 'program', have('stagePlot') || filled((prod.productionNotes || '').trim()), pendMat('stagePlot'), 'skv-docs');
+    ['inputList', 'rider'].forEach(k => { if (need[k] || have(k)) add(k, MATERIAL_ITEM_LABELS[k], 'program', have(k), pendMat(k), 'skv-docs'); });
+    if (need.lyricsProPresenter || have('lyricsProPresenter')) add('lyricsProPresenter', 'Lyrics / ProPresenter files and media', 'media', have('lyricsProPresenter'), pendMat('lyricsProPresenter'), 'skv-docs');
+    ['lightingNotes', 'playbackDetails'].forEach(k => { if (need[k] || have(k)) add(k, MATERIAL_ITEM_LABELS[k], 'tech', have(k), pendMat(k), 'skv-docs'); });
+  }
+  const today = spvToday();
+  return items.map(i => {
+    const due = SKV_DUE[i.dueKey], days = spvDaysLeft(due);
+    const status = i.done ? 'done' : i.review ? 'review' : today > due ? 'overdue' : days <= 14 ? 'soon' : 'todo';
+    return Object.assign(i, { due, days, status });
+  }).sort((a, b) => a.due.localeCompare(b.due) || ((a.status === 'done') - (b.status === 'done')));
+}
+function speakerPortalTrackerHTML(sp, items) {
+  if (!items.length) return '';
+  const got = items.filter(i => i.status === 'done' || i.status === 'review').length;
+  const pct = Math.round(got / items.length * 100);
+  const overdue = items.filter(i => i.status === 'overdue');
+  const today = spvToday();
+  let currentSet = false;
+  const steps = SKV_MILESTONES.filter(m => m.always || items.some(i => i.dueKey === m.due)).map(m => {
+    const mine = m.due ? items.filter(i => i.dueKey === m.due) : [];
+    let st;
+    if (m.due) st = mine.every(i => i.status === 'done' || i.status === 'review') ? 'done' : mine.some(i => i.status === 'overdue') ? 'overdue' : 'upcoming';
+    else st = today >= m.date ? 'done' : 'upcoming';
+    if (st === 'upcoming' && !currentSet) { st = 'current'; currentSet = true; }
+    const dot = st === 'done' ? '✓' : st === 'overdue' ? '!' : '';
+    return `<li class="spv-step spv-step-${st}"><span class="spv-dot">${dot}</span><span class="spv-step-label">${m.label}</span><span class="spv-step-sub">${m.sub}</span></li>`;
+  }).join('');
+  const pill = i => ({ done: 'Received ✓', review: 'In review', overdue: 'Overdue',
+    soon: i.days === 0 ? 'Due today' : 'Due in ' + i.days + ' day' + (i.days === 1 ? '' : 's'),
+    todo: 'Due ' + spvDateLabel(i.due).replace(/^\w+, /, '') })[i.status];
+  const icon = i => ({ done: '✓', review: '…', overdue: '!', soon: '', todo: '' })[i.status];
+  const sub = i => i.status === 'done' ? 'We have this — thank you!' : i.status === 'review' ? 'Submitted — our team is reviewing it'
+    : (i.status === 'overdue' ? 'Was due ' + spvDateLabel(i.due) + ' — please send as soon as you can' : 'Due ' + spvDateLabel(i.due)) + (i.hint ? ' · ' + i.hint : '');
+  const banner = got === items.length
+    ? `<div class="spv-allset"><span class="spv-allset-check">✓</span><div><b>You're all set!</b><div>We have everything we need from you right now. We'll be in touch with schedule and arrival details closer to April.</div></div></div>`
+    : overdue.length ? `<div class="spv-overdue-banner"><b>${overdue.length} item${overdue.length === 1 ? ' is' : 's are'} past due.</b> Please send ${overdue.length === 1 ? 'it' : 'them'} as soon as you can so we can include you in the program and app.</div>` : '';
+  return `
+    <div class="spv-tracker">
+      <div class="spv-tracker-top"><div><b>${got} of ${items.length}</b> items in</div><div class="spv-pct">${pct}%</div></div>
+      <div class="spv-bar"><div style="width:${pct}%"></div></div>
+      <ol class="spv-steps">${steps}</ol>
+    </div>
+    ${banner}
+    <div class="spv-checklist">${items.map(i => `
+      <a class="spv-ck spv-ck-${i.status}" href="#${i.go}" onclick="event.preventDefault(); var el = document.getElementById('${i.go}'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });">
+        <span class="spv-ck-icon">${icon(i)}</span>
+        <span class="spv-ck-text"><b>${escapeHtml(i.label)}</b><small>${escapeHtml(sub(i))}</small></span>
+        <span class="spv-ck-pill">${pill(i)}</span>
+      </a>`).join('')}</div>`;
 }
 
 function renderSpeakerPublicView() {
@@ -19203,18 +19349,19 @@ function renderSpeakerPublicView() {
     </div>`;
 
   document.getElementById('skv-body').innerHTML = `
+    ${speakerPortalTrackerHTML(sp, speakerPortalItems(sp))}
     ${riderBannerHtml}
     ${pendingCount > 0 ? `<div class="spv-pending-banner">Thanks! Our team will take a quick look at your update${pendingCount === 1 ? '' : 's'} shortly.</div>` : ''}
     ${sessionsHtml}
     ${hotelInfoHtml}
 
-    <div class="dv-section">
+    <div class="dv-section" id="skv-docs">
       <div class="dv-section-title">Your Documents</div>
       <p class="sp-sub sp-sub-wrap">Upload whatever you have ready — you can always come back and add more later.</p>
       ${documentsBodyHtml}
     </div>
 
-    <div class="dv-section">
+    <div class="dv-section" id="skv-notes">
       <div class="dv-section-title">Notes for the Conference Team${pendingTag('publicNotes')}</div>
       <textarea class="spv-textarea" rows="3" onchange="portalUpdateSpeakerNotes('${sp.id}', this.value)" placeholder="Anything else we should know?">${escapeHtml(portalStagedSpeakerValue(sp, 'publicNotes', sp.data.publicNotes || ''))}</textarea>
     </div>
