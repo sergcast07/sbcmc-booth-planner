@@ -859,6 +859,9 @@ if (/[?&]view=checkin(&|$)/.test(location.search)) document.title = 'SBCMC Check
   .ap-raw-metadata .ap-raw-list { margin-top: 8px; }
 
 /* ==== Sponsor Tracker ==== */
+.sp-floorplan-link { display:block; width:100%; margin-top:10px; padding:8px 10px; border:1px solid #6A99AB; border-radius:8px; background:#EEF5F8; color:#2f5d6e; font-weight:700; font-size:13px; text-align:left; cursor:pointer; }
+.sp-floorplan-link:hover { background:#dcebf1; }
+.fp-back-link { display:block; width:100%; margin-bottom:10px; padding:7px 10px; border:1px solid #6A99AB; border-radius:8px; background:#EEF5F8; color:#2f5d6e; font-weight:700; font-size:13px; text-align:left; cursor:pointer; }
 .top-nav {
   display: flex; align-items: center; gap: 4px;
   padding: 12px 24px; background: var(--teal-deep); border-bottom: 2px solid var(--gold);
@@ -3035,7 +3038,6 @@ var sbClient = (SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey && window.supabas
     <button class="top-nav-btn" id="nav-logistics-btn" onclick="toggleLogisticsDropdown(event)">Logistics <span class="nav-caret">▾</span></button>
     <div class="nav-dropdown-menu align-right" id="nav-logistics-menu">
       <button class="nav-dropdown-item" id="nav-transport-btn" onclick="switchTopView('transport')">Transportation</button>
-      <button class="nav-dropdown-item" id="nav-floorplan-btn" onclick="switchTopView('floorplan')">Floor Plan</button>
       <button class="nav-dropdown-item" id="nav-food-btn" onclick="switchTopView('food')">Food Planning</button>
       <button class="nav-dropdown-item" id="nav-volunteers-btn" onclick="switchTopView('volunteers')">Volunteers</button>
     </div>
@@ -3090,6 +3092,7 @@ var sbClient = (SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey && window.supabas
           <div class="sp-stat"><span>To pursue</span><b id="sp-stat-pursue">0</b></div>
         </div>
         </div>
+        <button class="sp-floorplan-link" id="nav-floorplan-btn" onclick="switchTopView('floorplan')" title="Open the exhibit floor plan">🗺️ Floor Plan &amp; booths →</button>
       </div>
       <div>
         <div class="sp-side-label sp-collapsible-label" data-section-toggle="sp-filter" onclick="toggleSidebarSection('sp-filter')"><span class="sp-chevron">▸</span>Filter</div>
@@ -3627,6 +3630,7 @@ var sbClient = (SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey && window.supabas
       <span class="sub">Hunter Street campus &mdash; five levels. Drag boxes to plan booth placement; sizes are proportional to each map's own confirmed scale (see note under the map).</span>
     </div>
 
+    <button class="fp-back-link" onclick="switchTopView('sponsors')" title="Back to the Sponsor Tracker">← Sponsor Tracker</button>
     <div>
       <div class="section-label">Add booths</div>
       <div id="package-sidebar" style="display:flex; flex-direction:column; gap:8px; margin-top:8px;"></div>
@@ -3719,10 +3723,11 @@ var sbClient = (SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey && window.supabas
 const DEFAULT_PACKAGES = [
   { key: 'AA', label: 'Package Double A', widthFt: 20, depthFt: 10, color: '#E53935', sortOrder: 0 },
   { key: 'A',  label: 'Package A',        widthFt: 10, depthFt: 10, color: '#2962FF', sortOrder: 1 },
-  { key: 'B',  label: 'Package B',        widthFt: 10, depthFt: 6,  color: '#2E8B57', sortOrder: 2 },
-  { key: 'C',  label: 'Package C',        widthFt: 10, depthFt: 4,  color: '#FF8C00', sortOrder: 3 },
-  { key: 'D',  label: 'Package D',        widthFt: 10, depthFt: 4,  color: '#9B59B6', sortOrder: 4 },
-  { key: 'SPACE', label: 'Exhibit Space Only', widthFt: 10, depthFt: 4, color: '#95A5A6', sortOrder: 5 }
+  { key: 'BB', label: 'Package Double B', widthFt: 20, depthFt: 6,  color: '#00897B', sortOrder: 2 },
+  { key: 'B',  label: 'Package B',        widthFt: 10, depthFt: 6,  color: '#2E8B57', sortOrder: 3 },
+  { key: 'C',  label: 'Package C',        widthFt: 10, depthFt: 4,  color: '#FF8C00', sortOrder: 4 },
+  { key: 'D',  label: 'Package D',        widthFt: 10, depthFt: 4,  color: '#9B59B6', sortOrder: 5 },
+  { key: 'SPACE', label: 'Exhibit Space Only', widthFt: 10, depthFt: 4, color: '#95A5A6', sortOrder: 6 }
 ];
 
 // Real per-package pricing from the 2027 Sponsorship & Exhibit Guide. Kept separate from
@@ -3736,6 +3741,29 @@ let packages = DEFAULT_PACKAGES.map(p => ({ ...p }));
 function getPkg(key) {
   return packages.find(p => p.key === key) || { key: key, label: 'Package ' + key, widthFt: 10, depthFt: 6, color: '#6b7280' };
 }
+// ---- Booth sizes (floor plan) ----
+// The floor plan groups booths by SIZE, not by sponsor package: several packages share a footprint
+// (C, D and Exhibit Space Only are all 10x4), so one color per size. Packages still drive pricing,
+// the sponsor tracker and the sponsor-to-booth match; a booth's type is still a package key.
+const SIZE_PREFERRED_PKG = ['AA', 'BB', 'A', 'B', 'D']; // whose color/key a size uses when several packages share it
+function sizeKeyOf(w, d) { const a = Number(w) || 0, b = Number(d) || 0; return Math.max(a, b) + 'x' + Math.min(a, b); }
+function boothSizes() {
+  const groups = {};
+  packages.slice().sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)).forEach(p => {
+    const k = sizeKeyOf(p.widthFt, p.depthFt);
+    (groups[k] = groups[k] || { key: k, widthFt: Math.max(p.widthFt, p.depthFt), depthFt: Math.min(p.widthFt, p.depthFt), pkgs: [] }).pkgs.push(p);
+  });
+  return Object.values(groups).map(g => {
+    const rank = p => { const i = SIZE_PREFERRED_PKG.indexOf(p.key); return i < 0 ? 99 : i; };
+    const rep = g.pkgs.slice().sort((x, y) => rank(x) - rank(y))[0];
+    return { ...g, rep, color: rep.color, label: g.widthFt + ' \u00d7 ' + g.depthFt + ' ft' };
+  }).sort((a, b) => (b.widthFt * b.depthFt) - (a.widthFt * a.depthFt));
+}
+function boothSize(b) {
+  const k = sizeKeyOf(b.wFt, b.hFt);
+  return boothSizes().find(g => g.key === k) || { key: k, color: getPkg(b.type).color, label: sizeKeyOf(b.wFt, b.hFt).replace('x', ' \u00d7 ') + ' ft', pkgs: [getPkg(b.type)] };
+}
+function boothColor(b) { return boothSize(b).color; }
 function hexToRgba(hex, alpha) {
   hex = (hex || '#888888').replace('#', '');
   if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
@@ -3761,21 +3789,22 @@ function renderPackageSidebar() {
   const wrap = document.getElementById('package-sidebar');
   if (!wrap) return;
   wrap.innerHTML = '';
-  packages.forEach(p => {
+  boothSizes().forEach(g => {
     const card = document.createElement('div');
     card.className = 'pkg-card';
     card.innerHTML =
-      '<div class="swatch" style="background:' + p.color + '"></div>' +
+      '<div class="swatch" style="background:' + g.color + '"></div>' +
       '<div class="pkg-info">' +
-        '<div class="pkg-name">' + escapeHtml(p.label) + '</div>' +
-        '<div class="pkg-size">' + p.widthFt + ' \u00d7 ' + p.depthFt + ' ft</div>' +
-        '<div class="pkg-count" id="count-' + p.key + '">0 placed</div>' +
+        '<div class="pkg-name">' + escapeHtml(g.label) + '</div>' +
+        '<div class="pkg-size">' + escapeHtml(g.pkgs.map(p => p.label.replace(/^Package /, '')).join(', ')) + '</div>' +
+        '<div class="pkg-count" id="count-size-' + g.key + '">0 placed</div>' +
       '</div>';
     const btn = document.createElement('button');
     btn.className = 'add-btn';
-    btn.style.background = p.color;
+    btn.style.background = g.color;
     btn.textContent = '+';
-    btn.onclick = () => addBooth(p.key);
+    btn.title = 'Add a ' + g.label + ' booth';
+    btn.onclick = () => addBooth(g.rep.key);
     card.appendChild(btn);
     wrap.appendChild(card);
   });
@@ -3909,14 +3938,14 @@ function renderOverview() {
       const p = getPkg(b.type);
       const div = document.createElement('div');
       div.className = 'overview-booth';
-      div.style.background = hexToRgba(p.color, 0.75);
-      div.style.borderColor = darkenHex(p.color, 0.68);
+      div.style.background = hexToRgba(boothColor(b), 0.75);
+      div.style.borderColor = darkenHex(boothColor(b), 0.68);
       div.style.left = b.xPct + '%';
       div.style.top = b.yPct + '%';
       div.style.width = wPct + '%';
       div.style.height = hPct + '%';
       div.style.transform = 'rotate(' + (b.angle || 0) + 'deg)';
-      div.title = p.label + ' \u2014 ' + Math.round(b.angle || 0) + '\u00b0';
+      div.title = (b.spotName ? b.spotName + ' \u2014 ' : '') + boothSize(b).label;
       planDiv.appendChild(div);
     });
 
@@ -3952,8 +3981,8 @@ async function buildPrintMapCanvas(mapId) {
     const p = getPkg(b.type);
     const div = document.createElement('div');
     div.className = 'overview-booth';
-    div.style.background = hexToRgba(p.color, 0.75);
-    div.style.borderColor = darkenHex(p.color, 0.68);
+    div.style.background = hexToRgba(boothColor(b), 0.75);
+    div.style.borderColor = darkenHex(boothColor(b), 0.68);
     div.style.left = b.xPct + '%';
     div.style.top = b.yPct + '%';
     div.style.width = wPct + '%';
@@ -4088,12 +4117,12 @@ async function exportPDF() {
       }
 
       const counts = {};
-      mapBooths.forEach(b => { counts[b.type] = (counts[b.type] || 0) + 1; });
+      mapBooths.forEach(b => { const k = sizeKeyOf(b.wFt, b.hFt); counts[k] = (counts[k] || 0) + 1; });
       doc.setFont(undefined, 'normal'); doc.setFontSize(10.5);
-      packages.forEach(pk => {
-        if (counts[pk.key]) {
+      boothSizes().forEach(g => {
+        if (counts[g.key]) {
           ensureSpace(1);
-          doc.text('\u2022 ' + counts[pk.key] + ' \u00d7 ' + pk.label + ' (' + pk.widthFt + '\u00d7' + pk.depthFt + ' ft)', MARGIN + 10, py);
+          doc.text('\u2022 ' + counts[g.key] + ' \u00d7 ' + g.label + ' booths', MARGIN + 10, py);
           py += 14;
         }
       });
@@ -4279,12 +4308,11 @@ window.addEventListener('resize', () => { if (zoomLevel) applyZoom(); });
 
 function renderCounts() {
   const counts = {};
-  booths.forEach(b => { counts[b.type] = (counts[b.type] || 0) + 1; });
-  let total = 0;
-  packages.forEach(p => {
-    total += counts[p.key] || 0;
-    const el = document.getElementById('count-' + p.key);
-    if (el) el.textContent = (counts[p.key] || 0) + ' placed';
+  booths.forEach(b => { const k = sizeKeyOf(b.wFt, b.hFt); counts[k] = (counts[k] || 0) + 1; });
+  let total = booths.length;
+  boothSizes().forEach(g => {
+    const el = document.getElementById('count-size-' + g.key);
+    if (el) el.textContent = (counts[g.key] || 0) + ' placed';
   });
   const totalEl = document.getElementById('total-count');
   if (totalEl) totalEl.textContent = total;
@@ -4295,7 +4323,7 @@ function renderCounts() {
 function boothTitle(b) {
   const p = getPkg(b.type);
   const sp = (typeof sponsors !== 'undefined') ? sponsors.find(sp => sp.linkedBoothId === b.id) : null;
-  return (b.spotName || p.label) + ' \u2014 ' + p.label + (sp ? ' \u2014 ' + sp.org : '') + ' \u2014 ' + Math.round(b.angle) + '\u00b0';
+  return (b.spotName || p.label) + ' \u2014 ' + boothSize(b).label + (sp ? ' \u2014 ' + sp.org : '') + ' \u2014 ' + Math.round(b.angle) + '\u00b0';
 }
 
 // The on-map label shows who's actually there (or that the spot is open), not the internal
@@ -4349,8 +4377,8 @@ function createBoothEl(b) {
   const p = getPkg(b.type);
   const el = document.createElement('div');
   el.className = 'booth';
-  el.style.background = hexToRgba(p.color, 0.75);
-  el.style.borderColor = darkenHex(p.color, 0.68);
+  el.style.background = hexToRgba(boothColor(b), 0.75);
+  el.style.borderColor = darkenHex(boothColor(b), 0.68);
   el.style.left = b.xPct + '%';
   el.style.top = b.yPct + '%';
   el.style.width = wPct + '%';
@@ -4455,7 +4483,7 @@ function renderSpotDirectory() {
     const p = getPkg(b.type);
     return `
       <div class="spot-row" onclick="jumpToSponsorFromSpot('${b.id}')" title="${sp ? 'Open ' + escapeHtml(sp.org) + ' in the Sponsor Tracker' : 'Not linked to a sponsor yet'}">
-        <span class="spot-swatch" style="background:${p.color}"></span>
+        <span class="spot-swatch" style="background:${boothColor(b)}"></span>
         <span class="spot-name">${escapeHtml(b.spotName)}</span>
         <span class="spot-sponsor">${sp ? escapeHtml(sp.org) : '\u2014 unassigned \u2014'}</span>
       </div>`;
@@ -9096,17 +9124,18 @@ function switchTopView(view) {
   if (volunteersBtnEl) volunteersBtnEl.classList.toggle('active', view === 'volunteers');
   const teamAccessViewEl = document.getElementById('team-access-view');
   if (teamAccessViewEl) teamAccessViewEl.style.display = view === 'team_access' ? 'block' : 'none';
-  document.getElementById('nav-floorplan-btn').classList.toggle('active', view === 'floorplan');
+  const sideFloorplanBtn = document.getElementById('nav-floorplan-btn');
+  if (sideFloorplanBtn) sideFloorplanBtn.classList.toggle('active', view === 'floorplan');
   const foodBtnEl = document.getElementById('nav-food-btn');
   if (foodBtnEl) foodBtnEl.classList.toggle('active', view === 'food');
-  document.getElementById('nav-sponsors-btn').classList.toggle('active', view === 'sponsors');
+  document.getElementById('nav-sponsors-btn').classList.toggle('active', view === 'sponsors' || view === 'floorplan');
   document.getElementById('nav-dashboard-btn').classList.toggle('active', view === 'dashboard');
   const speakerBtnEl = document.getElementById('nav-speakers-btn');
   if (speakerBtnEl) speakerBtnEl.classList.toggle('active', view === 'speakers');
   const transportBtnEl = document.getElementById('nav-transport-btn');
   if (transportBtnEl) transportBtnEl.classList.toggle('active', view === 'transport');
   const logisticsBtnEl = document.getElementById('nav-logistics-btn');
-  if (logisticsBtnEl) logisticsBtnEl.classList.toggle('active', view === 'transport' || view === 'floorplan' || view === 'food' || view === 'volunteers');
+  if (logisticsBtnEl) logisticsBtnEl.classList.toggle('active', view === 'transport' || view === 'food' || view === 'volunteers');
   const logisticsMenuEl = document.getElementById('nav-logistics-menu');
   if (logisticsMenuEl) logisticsMenuEl.classList.remove('open');
   const scheduleBtnEl = document.getElementById('nav-schedule-btn');
@@ -9174,7 +9203,7 @@ function applyNavVisibility() {
   // by the generic per-view loop above, each still gated by its own section key -- this only
   // controls whether the "Logistics" trigger itself shows, same as the Financials trigger does.
   const logisticsBtn = document.getElementById('nav-logistics-btn');
-  if (logisticsBtn) logisticsBtn.style.display = canViewAny(['transportation.all', 'floorplan.all', 'food.all', 'food.financial', 'volunteers.all']) ? '' : 'none';
+  if (logisticsBtn) logisticsBtn.style.display = canViewAny(['transportation.all', 'food.all', 'food.financial', 'volunteers.all']) ? '' : 'none';
   // The generic per-view loop above looks up nav-${view}-btn, which doesn't resolve for
   // applicants_sls/applicants_cwc (the trigger and its two dropdown items use their own ids,
   // same as the Financials dropdown's revenue/cashflow items need their own handling too --
@@ -11228,6 +11257,7 @@ function packagePriceForKey(key) {
   // Double A isn't in the guide price table directly -- it's Package A plus the double-space
   // upgrade, so compute it from those two known prices instead of hardcoding a third number.
   if (key === 'AA') return (PACKAGE_GUIDE_PRICES.A || 0) + (PACKAGE_DOUBLE_UPGRADE_PRICES.A || 0);
+  if (key === 'BB') return (PACKAGE_GUIDE_PRICES.B || 0) + (PACKAGE_DOUBLE_UPGRADE_PRICES.B || 0);
   return null; // a custom/admin-added package with no known guide price -- can't be priced
 }
 
@@ -15304,7 +15334,7 @@ function speakerYearHistoryHtml(sp) {
 
 function sponsorDetailHTML(s) {
   const pkgOptions = packages.map(p => {
-    const price = PACKAGE_GUIDE_PRICES[p.key];
+    const price = packagePriceForKey(p.key);
     const priceLabel = price ? ` \u2014 $${price.toLocaleString()}` : '';
     return `<option value="${p.key}" ${s.package === p.key ? 'selected' : ''}>${p.label}${priceLabel} (${p.widthFt}\u00d7${p.depthFt} ft)</option>`;
   }).join('');
