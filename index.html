@@ -19140,7 +19140,10 @@ function speakerPortalItems(sp) {
     // A placeholder (the title repeated, or a word or two) doesn't count as a description yet.
     const descText = (x.description || '').trim();
     const descDone = descText.split(/\s+/).length >= 10 && descText.replace(/[?.!\s]+$/, '').toLowerCase() !== title.replace(/[?.!\s]+$/, '').toLowerCase();
-    if (isPanel && !descDone && !pendingHas('session.' + x.id + '.description')) return; // panel write-ups come from the panel's point person
+    // Shared sessions: x.panelRole is 'point' for whoever writes the write-up, 'member' for everyone
+    // else on it. Members never get a description item; an unmarked "Panel: ..." keeps the old rule.
+    if (x.panelRole === 'member') return;
+    if (isPanel && x.panelRole !== 'point' && !descDone && !pendingHas('session.' + x.id + '.description')) return; // panel write-ups come from the panel's point person
     add('session-' + x.id, (tbd ? 'Title and description: ' : 'Description: ') + (tbd ? (x.track || 'your breakout') : title), 'program',
       descDone && !tbd, pendingHas('session.' + x.id + '.description') || pendingHas('session.' + x.id + '.title'), 'skv-sessions');
   });
@@ -19330,8 +19333,15 @@ function renderSpeakerPublicView() {
   const sessionsHtml = !breakouts.length ? '' : `
     <div class="dv-section" id="skv-sessions">
       <div class="dv-section-title">Your Breakout Session${breakouts.length > 1 ? 's' : ''}</div>
-      <p class="sp-sub sp-sub-wrap">Attendees will choose their breakouts from these descriptions when they sign up, so a clear, specific description really helps the right people find your session. Please aim for <b>75–150 words</b>: what you’ll cover and what attendees will walk away with. If your title looks right, there’s no need to change it. Please complete this by <b>${SKV_SESSION_DUE}</b>.</p>
+      ${breakouts.some(x => x.panelRole !== 'member') ? `<p class="sp-sub sp-sub-wrap">Attendees will choose their breakouts from these descriptions when they sign up, so a clear, specific description really helps the right people find your session. Please aim for <b>75–150 words</b>: what you’ll cover and what attendees will walk away with. If your title looks right, there’s no need to change it. Please complete this by <b>${SKV_SESSION_DUE}</b>.</p>` : `<p class="sp-sub sp-sub-wrap">Here’s the session you’re part of. Its description is being written by the session’s point person, so there’s nothing you need to add here.</p>`}
       ${breakouts.map(x => {
+        if (x.panelRole === 'member') return `
+        <div class="spv-file-block skv-session">
+          <div class="skv-session-meta"><span class="spv-for">${escapeHtml(x.track)}</span> ${escapeHtml(fmtWhen(x))}${x.room ? ' · Room ' + escapeHtml(x.room) : ''}</div>
+          <div style="font-weight:600; margin:6px 0 4px;">${escapeHtml(x.title || 'Session title to be announced')}</div>
+          ${(x.description || '').trim() ? `<div class="sp-sub sp-sub-wrap" style="white-space:pre-wrap;">${escapeHtml(x.description)}</div>` : ''}
+          <div class="sp-sub sp-sub-wrap" style="margin-top:6px;">${escapeHtml(x.panelPointName || 'The session’s point person')} is writing this session’s description, so there’s nothing you need to add. Feel free to send them any ideas.</div>
+        </div>`;
         const k = f => 'session.' + x.id + '.' + f;
         const v = f => portalStagedSpeakerValue(sp, k(f), x[f] || '');
         const desc = v('description');
